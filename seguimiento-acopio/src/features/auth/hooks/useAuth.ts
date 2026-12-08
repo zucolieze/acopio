@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/shared/lib/database.types'
-import { getSupabaseClient } from '@/shared/lib/supabase'
+import type { Session } from '@supabase/supabase-js'
 import { messageFromError } from '@/shared/utils/errors'
 import {
   authErrorMessage,
   clearAuthErrorFromUrl,
+  createClientState,
   fetchProfileName,
   readAuthErrorFromUrl,
   saveProfileName,
@@ -19,17 +18,7 @@ import {
 } from '../model/authRepository'
 import type { AuthMode } from '../types'
 
-type Client = SupabaseClient<Database>
-
 const RESEND_SECONDS = 60
-
-function createClientState(): { client: Client | null; error: string | null } {
-  try {
-    return { client: getSupabaseClient(), error: null }
-  } catch (error) {
-    return { client: null, error: messageFromError(error) }
-  }
-}
 
 export function useAuth() {
   const [clientState] = useState(createClientState)

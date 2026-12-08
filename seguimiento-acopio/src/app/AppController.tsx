@@ -159,13 +159,18 @@ export default function AppController() {
     }
   }, [auth.session, screen])
 
+  const { setNotice: setAuthNotice } = auth
+  const { setNotice: setGroupsNotice } = groups
+  const { setNotice: setLoadsNotice } = loads
+  const sessionUserId = auth.session?.user.id
+
   useEffect(() => {
     setAppError('')
     setAppNotice('')
-    auth.setNotice('')
-    groups.setNotice('')
-    loads.setNotice('')
-  }, [auth.session?.user.id])
+    setAuthNotice('')
+    setGroupsNotice('')
+    setLoadsNotice('')
+  }, [sessionUserId, setAuthNotice, setGroupsNotice, setLoadsNotice])
 
   useEffect(() => {
     const userId = auth.session?.user.id
