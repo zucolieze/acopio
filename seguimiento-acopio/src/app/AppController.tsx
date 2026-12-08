@@ -7,12 +7,12 @@ import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import type { RolIntegrante } from '@/shared/types/dominio'
 import {
-  AuthPage,
-  ModeSelectionPage,
-  ProfileNamePage,
-  ResetPasswordPage,
-  useAuth,
-} from '@/features/auth'
+  PaginaAcceso,
+  PaginaModalidad,
+  PaginaNombrePerfil,
+  PaginaCambioClave,
+  useAcceso,
+} from '@/features/acceso'
 import { useGroups, WorkMenuPage } from '@/features/groups'
 import { DashboardPage, destinationLabels, useLoads } from '@/features/loads'
 import type { Tab } from '@/features/loads'
@@ -35,8 +35,8 @@ function roleForMode(mode: WorkMode, isDebugAdmin: boolean): RolIntegrante {
 }
 
 export default function AppController() {
-  const auth = useAuth()
-  const groups = useGroups(auth.client, auth.session?.user.id)
+  const auth = useAcceso()
+  const groups = useGroups(auth.cliente, auth.sesion?.user.id)
   const [screen, setScreen] = useState<AppScreen>('login')
   const [selectedMode, setSelectedMode] = useState<WorkMode | null>(null)
   const [adminMode, setAdminMode] = useState<'observador' | 'carrero'>('observador')
@@ -54,7 +54,7 @@ export default function AppController() {
       (membership) =>
         !membership.archivado &&
         (membership.rol === 'carrero' ||
-          (membership.rol === 'admin' && auth.isDebugAdmin)),
+          (membership.rol === 'admin' && auth.esAdminDePrueba)),
     )
     .map((membership) => membership.trabajoId)
     .sort()
@@ -68,16 +68,16 @@ export default function AppController() {
   )
 
   const loads = useLoads(
-    auth.client,
+    auth.cliente,
     screen === 'trabajo' ? activeGroupId : '',
-    auth.session?.user.id,
+    auth.sesion?.user.id,
     pinnedFromGroupKey,
   )
   const selectedMembership = groups.memberships.find(
     (membership) => membership.trabajoId === activeGroupId,
   )
   const isAdminWork =
-    auth.isDebugAdmin && selectedMembership?.rol === 'admin'
+    auth.esAdminDePrueba && selectedMembership?.rol === 'admin'
   const isProvider =
     (selectedMembership?.rol === 'carrero' && selectedMode !== 'observador') ||
     (isAdminWork && adminMode === 'carrero')
@@ -130,17 +130,17 @@ export default function AppController() {
 
   function clearNotices() {
     setAppNotice('')
-    auth.setNotice('')
+    auth.establecerAviso('')
     groups.setNotice('')
     loads.setNotice('')
   }
 
   useEffect(() => {
-    if (auth.session) {
+    if (auth.sesion) {
       if (screen === 'login') {
         const saved = leerGuardado<SavedNavigation>('navegacion')
         const restore =
-          saved?.userId === auth.session.user.id && saved.screen !== 'login'
+          saved?.userId === auth.sesion.user.id && saved.screen !== 'login'
             ? saved
             : null
         setScreen(restore?.screen ?? 'modalidad')
@@ -157,12 +157,12 @@ export default function AppController() {
       setMenuAction(null)
       setAppNotice('')
     }
-  }, [auth.session, screen])
+  }, [auth.sesion, screen])
 
-  const { setNotice: setAuthNotice } = auth
+  const { establecerAviso: setAuthNotice } = auth
   const { setNotice: setGroupsNotice } = groups
   const { setNotice: setLoadsNotice } = loads
-  const sessionUserId = auth.session?.user.id
+  const sessionUserId = auth.sesion?.user.id
 
   useEffect(() => {
     setAppError('')
@@ -173,7 +173,7 @@ export default function AppController() {
   }, [sessionUserId, setAuthNotice, setGroupsNotice, setLoadsNotice])
 
   useEffect(() => {
-    const userId = auth.session?.user.id
+    const userId = auth.sesion?.user.id
     if (!userId || screen === 'login') return
     guardar('navegacion', {
       userId,
@@ -182,7 +182,7 @@ export default function AppController() {
       adminMode,
       activeGroupId,
     } satisfies SavedNavigation)
-  }, [activeGroupId, adminMode, auth.session?.user.id, screen, selectedMode])
+  }, [activeGroupId, adminMode, auth.sesion?.user.id, screen, selectedMode])
 
   useEffect(() => {
     if (groups.memberships.length === 0) return
@@ -226,11 +226,11 @@ export default function AppController() {
 
   async function handleCreateGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!selectedMode || selectedMode === 'observador' || !auth.session) return
+    if (!selectedMode || selectedMode === 'observador' || !auth.sesion) return
     clearNotices()
     const groupId = await groups.create(
       groupName.trim(),
-      roleForMode(selectedMode, auth.isDebugAdmin),
+      roleForMode(selectedMode, auth.esAdminDePrueba),
     )
     if (!groupId) return
     groups.setNotice('')
@@ -248,7 +248,7 @@ export default function AppController() {
     clearNotices()
     const groupId = await groups.join(
       inviteCode.trim().toUpperCase(),
-      roleForMode(selectedMode, auth.isDebugAdmin),
+      roleForMode(selectedMode, auth.esAdminDePrueba),
     )
     if (!groupId) return
     groups.setNotice('')
@@ -346,16 +346,16 @@ export default function AppController() {
   function handleSignOut() {
     clearNotices()
     borrarGuardados()
-    void auth.handleSignOut()
+    void auth.manejarCerrarSesion()
   }
 
-  if (auth.configurationError) {
+  if (auth.errorConfiguracion) {
     return (
       <PaginaCentrada>
         <Marca soloIcono />
         <Panel>
           <h1>Falta conectar la base</h1>
-          <p>{auth.configurationError}</p>
+          <p>{auth.errorConfiguracion}</p>
           <TextoSuave>
             Revisá el archivo <code>.env.local</code> dentro de
             <code> seguimiento-acopio/</code>.
@@ -365,7 +365,7 @@ export default function AppController() {
     )
   }
 
-  if (auth.starting || !auth.client) {
+  if (auth.iniciando || !auth.cliente) {
     return (
       <PaginaCentrada>
         <Marca soloIcono />
@@ -374,75 +374,75 @@ export default function AppController() {
     )
   }
 
-  if (!auth.session) {
+  if (!auth.sesion) {
     return (
-      <AuthPage
-        mode={auth.authMode}
-        email={auth.email}
-        password={auth.password}
-        fullName={auth.fullNameInput}
-        busy={auth.busy === 'auth'}
+      <PaginaAcceso
+        modo={auth.modoAcceso}
+        correo={auth.correo}
+        clave={auth.clave}
+        nombreCompleto={auth.fullNameInput}
+        ocupado={auth.ocupado === 'auth'}
         error={auth.error}
-        notice={auth.notice}
-        linkSentTo={auth.linkSentTo}
-        resendIn={auth.resendIn}
-        onModeChange={auth.setAuthMode}
-        onEmailChange={auth.setEmail}
-        onPasswordChange={auth.setPassword}
-        onFullNameChange={auth.setFullName}
-        onGoogle={() => void auth.handleGoogle()}
-        onMagicLink={(event) => void auth.handleMagicLink(event)}
-        onResendMagicLink={() => void auth.handleResendMagicLink()}
-        onSignIn={(event) => void auth.handleSignIn(event)}
-        onSignUp={(event) => void auth.handleSignUp(event)}
-        onRecover={(event) => void auth.handleRecover(event)}
+        aviso={auth.aviso}
+        enlaceEnviadoA={auth.enlaceEnviadoA}
+        reenvioEn={auth.reenvioEn}
+        alCambiarModo={auth.establecerModoAcceso}
+        alCambiarCorreo={auth.establecerCorreo}
+        alCambiarClave={auth.establecerClave}
+        alCambiarNombreCompleto={auth.establecerNombreCompleto}
+        alIngresarConGoogle={() => void auth.manejarGoogle()}
+        alEnviarEnlaceIngreso={(event) => void auth.manejarEnlaceIngreso(event)}
+        alReenviarEnlaceIngreso={() => void auth.manejarReenviarEnlaceIngreso()}
+        alIniciarSesion={(event) => void auth.manejarIniciarSesion(event)}
+        alCrearCuenta={(event) => void auth.manejarCrearCuenta(event)}
+        alRecuperar={(event) => void auth.manejarRecuperar(event)}
       />
     )
   }
 
-  if (auth.recovering) {
+  if (auth.recuperando) {
     return (
-      <ResetPasswordPage
-        busy={auth.busy === 'auth'}
+      <PaginaCambioClave
+        ocupado={auth.ocupado === 'auth'}
         error={auth.error}
-        onSubmit={(value) => void auth.handleUpdatePassword(value)}
+        alEnviar={(value) => void auth.manejarCambiarClave(value)}
       />
     )
   }
 
-  if (auth.needsName && !auth.accountLoading) {
+  if (auth.necesitaNombre && !auth.cargandoCuenta) {
     return (
-      <ProfileNamePage
-        busy={auth.busy === 'auth'}
+      <PaginaNombrePerfil
+        ocupado={auth.ocupado === 'auth'}
         error={auth.error}
-        onSubmit={(value) => void auth.handleSaveName(value)}
+        alEnviar={(value) => void auth.manejarGuardarNombre(value)}
       />
     )
   }
 
   if (
-    (auth.accountLoading || groups.loading) &&
+    (auth.cargandoCuenta || groups.loading) &&
     groups.memberships.length === 0
   ) {
     return (
       <PaginaCentrada>
         <Marca soloIcono />
         <p role="status">Cargando tus trabajos…</p>
-        <Avisos error={auth.error || groups.error} aviso={auth.notice || groups.notice} />
+        <Avisos error={auth.error || groups.error} aviso={auth.aviso || groups.notice} />
       </PaginaCentrada>
     )
   }
 
   if (screen === 'modalidad') {
     return (
-      <ModeSelectionPage
-        welcomeName={auth.welcomeName}
-        isDebugAdmin={auth.isDebugAdmin}
-        busy={auth.busy === 'signout'}
+      <PaginaModalidad
+        nombreBienvenida={auth.nombreBienvenida}
+        esAdminDePrueba={auth.esAdminDePrueba}
+        ocupado={auth.ocupado === 'signout'}
         error={auth.error || groups.error}
-        notice={auth.notice || groups.notice || loads.notice}
-        onChooseMode={handleChooseMode}
-        onSignOut={handleSignOut}
+        aviso={auth.aviso || groups.notice || loads.notice}
+        alElegirModalidad={handleChooseMode}
+        alCerrarSesion={handleSignOut}
       />
     )
   }
@@ -456,9 +456,9 @@ export default function AppController() {
         selectedGroupId={menuGroupId}
         groupName={groupName}
         inviteCode={inviteCode}
-        busy={groups.busy || auth.busy === 'signout'}
+        busy={groups.busy || auth.ocupado === 'signout'}
         error={appError || groups.error || auth.error}
-        notice={appNotice || groups.notice || auth.notice || loads.notice}
+        notice={appNotice || groups.notice || auth.aviso || loads.notice}
         onActionChange={(action) => {
           clearNotices()
           setMenuAction(action)
@@ -497,7 +497,7 @@ export default function AppController() {
       fieldsById={loads.fieldsById}
       onArchiveGroup={() => void handleArchiveGroup()}
       onTogglePinned={(destination, pinned) => void loads.setPinned(destination, pinned)}
-      fullName={auth.fullName}
+      fullName={auth.nombreCompleto}
       activeDestinations={loads.activeDestinations}
       closedDestinations={loads.closedDestinations}
       loadsByDestination={loads.loadsByDestination}
@@ -522,15 +522,15 @@ export default function AppController() {
       busy={
         groups.busy
           ? 'group'
-          : loads.busy || (auth.busy === 'signout' ? 'signout' : '')
+          : loads.busy || (auth.ocupado === 'signout' ? 'signout' : '')
       }
       loading={loads.loading}
       error={loads.error || groups.error || auth.error}
-      notice={appNotice || loads.notice || groups.notice || auth.notice}
+      notice={appNotice || loads.notice || groups.notice || auth.aviso}
       live={loads.live}
       isProvider={Boolean(isProvider)}
       adminMode={adminMode}
-      isDebugAdmin={auth.isDebugAdmin}
+      isDebugAdmin={auth.esAdminDePrueba}
       onGroupChange={(groupId) => {
         clearNotices()
         setActiveGroupId(groupId)

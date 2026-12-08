@@ -6,30 +6,30 @@ import { FormularioApilado } from '@/shared/ui/FormularioApilado'
 import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import { PanelAcceso } from './PanelAcceso'
-import estilos from './AccountSetupPages.module.css'
+import estilos from './PaginasCuenta.module.css'
 
-type SetupProps = {
-  busy: boolean
+type PropsPantallaCuenta = {
+  ocupado: boolean
   error: string
-  onSubmit: (value: string) => void
+  alEnviar: (valor: string) => void
 }
 
-export function ResetPasswordPage({ busy, error, onSubmit }: SetupProps) {
-  const [password, setPassword] = useState('')
-  const [repeat, setRepeat] = useState('')
-  const mismatch = repeat.length > 0 && password !== repeat
+export function PaginaCambioClave({ ocupado, error, alEnviar }: PropsPantallaCuenta) {
+  const [clave, establecerClave] = useState('')
+  const [repeticion, establecerRepeticion] = useState('')
+  const noCoinciden = repeticion.length > 0 && clave !== repeticion
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (password !== repeat) return
-    onSubmit(password)
+  function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (clave !== repeticion) return
+    alEnviar(clave)
   }
 
   return (
     <PaginaCentrada>
       <Marca soloIcono />
       <PanelAcceso sobretitulo="Contraseña nueva" titulo="Elegí tu contraseña">
-        <FormularioApilado onSubmit={submit}>
+        <FormularioApilado onSubmit={enviar}>
           <label>
             Contraseña nueva
             <input
@@ -37,8 +37,8 @@ export function ResetPasswordPage({ busy, error, onSubmit }: SetupProps) {
               minLength={8}
               required
               type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              value={clave}
+              onChange={(evento) => establecerClave(evento.target.value)}
             />
             <TextoSuave como="span" chico>Mínimo 8 caracteres.</TextoSuave>
           </label>
@@ -49,16 +49,16 @@ export function ResetPasswordPage({ busy, error, onSubmit }: SetupProps) {
               minLength={8}
               required
               type="password"
-              value={repeat}
-              onChange={(event) => setRepeat(event.target.value)}
+              value={repeticion}
+              onChange={(evento) => establecerRepeticion(evento.target.value)}
             />
-            {mismatch && <span className={estilos.errorCampo}>Las contraseñas no coinciden.</span>}
+            {noCoinciden && <span className={estilos.errorCampo}>Las contraseñas no coinciden.</span>}
           </label>
           <Boton
             variante="primaria" tamano="grande"
-            disabled={busy || password !== repeat}
+            disabled={ocupado || clave !== repeticion}
           >
-            {busy ? 'Guardando…' : 'Guardar contraseña'}
+            {ocupado ? 'Guardando…' : 'Guardar contraseña'}
           </Boton>
         </FormularioApilado>
         <Avisos error={error} aviso="" />
@@ -67,12 +67,12 @@ export function ResetPasswordPage({ busy, error, onSubmit }: SetupProps) {
   )
 }
 
-export function ProfileNamePage({ busy, error, onSubmit }: SetupProps) {
-  const [name, setName] = useState('')
+export function PaginaNombrePerfil({ ocupado, error, alEnviar }: PropsPantallaCuenta) {
+  const [nombre, establecerNombre] = useState('')
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (name.trim()) onSubmit(name)
+  function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (nombre.trim()) alEnviar(nombre)
   }
 
   return (
@@ -83,7 +83,7 @@ export function ProfileNamePage({ busy, error, onSubmit }: SetupProps) {
         titulo="¿Cómo te llamás?"
         introduccion="Tu equipo va a ver este nombre en cada descarga que cargues."
       >
-        <FormularioApilado onSubmit={submit}>
+        <FormularioApilado onSubmit={enviar}>
           <label>
             Tu nombre
             <input
@@ -92,15 +92,15 @@ export function ProfileNamePage({ busy, error, onSubmit }: SetupProps) {
               maxLength={120}
               placeholder="Ej.: Juan"
               required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
+              value={nombre}
+              onChange={(evento) => establecerNombre(evento.target.value)}
             />
           </label>
           <Boton
             variante="primaria" tamano="grande"
-            disabled={busy || !name.trim()}
+            disabled={ocupado || !nombre.trim()}
           >
-            {busy ? 'Guardando…' : 'Continuar'}
+            {ocupado ? 'Guardando…' : 'Continuar'}
           </Boton>
         </FormularioApilado>
         <Avisos error={error} aviso="" />
