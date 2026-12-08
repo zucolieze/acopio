@@ -74,6 +74,30 @@ El aspecto se elige con props. `className` en `Boton`, `Panel` y `Aviso` es solo
 para que quien los usa los ubique (ancho, márgenes). Para combinar clases está
 `unirClases` en `shared/utils/`.
 
+## Comportamiento por tamaño
+
+Tres tamaños: **celular** (hasta 42rem, el diseño base), **tablet** (desde 42rem,
+unos 672 px) y **PC** (desde 64rem, 1024 px). Una tablet horizontal de 1024 px ya
+usa el diseño de PC. Las pantallas se probaron en 360, 768, 1024 y 1440 px, sin
+scroll horizontal.
+
+Medidas comunes (en `tokens.css`): el contenido mide como máximo
+`--ancho-contenido` (68rem) y está centrado; los formularios y paneles de carga
+miden como máximo `--ancho-formulario` (35rem). Desde tablet, todo lo que se toca
+con el dedo mide al menos `--alto-tactil` (44 px); en celular se conservan las
+alturas compactas de siempre.
+
+| Pantalla | Celular | Tablet | PC |
+|---|---|---|---|
+| Ingreso, contraseña nueva y nombre | Tarjeta a todo el ancho | Tarjeta de 28rem centrada | Igual que tablet |
+| Modalidad | Una tarjeta debajo de otra | Dos tarjetas lado a lado, hasta 44rem | Igual que tablet |
+| Menú de trabajos | Cada opción con su formulario debajo | Tres opciones en fila; el formulario de la opción elegida se abre debajo, de 35rem y centrado | Igual que tablet |
+| Tablero (Activos, Historial, Destinos) | Una columna | Una columna; los campos de carga pasan a fila | Dos columnas de destinos |
+| Campo y lote (barra de arriba) | Selectores a todo el ancho | Selectores de hasta 28rem | Igual que tablet |
+| Nuevo destino y Lotes del campo | Panel a todo el ancho | Panel de 35rem centrado | Igual que tablet |
+| Edición de destino, trabajo y reactivación | Formulario a todo el ancho de la tarjeta | Formulario de hasta 35rem | Igual que tablet |
+| Info del trabajo | Recuadros de totales que llenan la fila | Recuadros de 14rem; el estado de conexión va a la derecha | Igual que tablet |
+
 ## Orden de los estilos
 
 `app/main.tsx` importa `tokens.css` y `base.css` antes que la app. Cada
@@ -94,7 +118,7 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 3 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 4 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
@@ -106,8 +130,6 @@ usan CSS Modules (`App.css` ya no existe). Todavía falta:
   features y decide qué pantalla mostrar por estado. `index.html` carga
   `/src/app/main.tsx`.
 - El alias `@/` apunta a `src/` (en `tsconfig.json` y `vite.config.ts`).
-- Algunos módulos todavía usan puntos de corte de `40rem` y `65rem`, además de
-  los documentados. Se unifican en la Etapa 4.
 - Los nombres están en inglés y los roles en la base y en el código son
   `proveedor` y `cliente`.
 - Los tipos de las filas de la base circulan por hooks y componentes.
