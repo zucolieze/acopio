@@ -36,7 +36,7 @@ export function GestionDestino({
   const [editando, establecerEditando] = useState(false)
   const [nombre, establecerNombre] = useState(destino.nombre)
   const [loteId, establecerLoteId] = useState(destino.loteId)
-  const [cereal, setCereal] = useState(
+  const [cereal, establecerCereal] = useState(
     lotes.find((lote) => lote.id === destino.loteId)?.cereal ?? '',
   )
   const [tipo, establecerTipo] = useState<TipoDestino>(destino.tipo)
@@ -138,7 +138,7 @@ export function GestionDestino({
               value={loteId}
               onChange={(evento) => {
                 establecerLoteId(evento.target.value)
-                setCereal(lotes.find((lote) => lote.id === evento.target.value)?.cereal ?? '')
+                establecerCereal(lotes.find((lote) => lote.id === evento.target.value)?.cereal ?? '')
               }}
             >
               {lotes.map((lote) => (
@@ -155,7 +155,7 @@ export function GestionDestino({
           </label>
           <label>
             Cereal del lote
-            <select value={cereal} onChange={(evento) => setCereal(evento.target.value)}>
+            <select value={cereal} onChange={(evento) => establecerCereal(evento.target.value)}>
               {!cereal && <option value="">Sin cereal</option>}
               {opcionesCereal.map((opcion) => (
                 <option key={opcion} value={opcion}>{opcion}</option>

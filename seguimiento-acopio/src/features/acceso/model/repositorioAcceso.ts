@@ -8,21 +8,21 @@ import type { Database } from '@/shared/lib/database.types'
 import { obtenerClienteSupabase } from '@/shared/lib/supabase'
 import { mensajeDeError } from '@/shared/utils/errores'
 
-type Cliente = SupabaseClient<Database>
+type Conexion = SupabaseClient<Database>
 
 const urlApp = () => window.location.origin
 
-/** Crea el cliente de Supabase; si falta la configuración, devuelve el mensaje de error. */
-export function crearEstadoCliente(): { cliente: Cliente | null; error: string | null } {
+/** Crea la conexión con Supabase; si falta la configuración, devuelve el mensaje de error. */
+export function crearEstadoConexion(): { conexion: Conexion | null; error: string | null } {
   try {
-    return { cliente: obtenerClienteSupabase(), error: null }
+    return { conexion: obtenerClienteSupabase(), error: null }
   } catch (error) {
-    return { cliente: null, error: mensajeDeError(error) }
+    return { conexion: null, error: mensajeDeError(error) }
   }
 }
 
-export async function obtenerNombrePerfil(cliente: Cliente, sesion: Session) {
-  const { data: datos, error } = await cliente
+export async function obtenerNombrePerfil(conexion: Conexion, sesion: Session) {
+  const { data: datos, error } = await conexion
     .from('profiles')
     .select('full_name')
     .eq('id', sesion.user.id)
@@ -42,11 +42,11 @@ export async function obtenerNombrePerfil(cliente: Cliente, sesion: Session) {
 }
 
 export async function guardarNombrePerfil(
-  cliente: Cliente,
+  conexion: Conexion,
   usuarioId: string,
   nombreCompleto: string,
 ) {
-  const { error } = await cliente
+  const { error } = await conexion
     .from('profiles')
     .update({ full_name: nombreCompleto })
     .eq('id', usuarioId)
@@ -55,11 +55,11 @@ export async function guardarNombrePerfil(
 }
 
 export async function iniciarSesion(
-  cliente: Cliente,
+  conexion: Conexion,
   correo: string,
   clave: string,
 ) {
-  const { data: datos, error } = await cliente.auth.signInWithPassword({
+  const { data: datos, error } = await conexion.auth.signInWithPassword({
     email: correo,
     password: clave,
   })
@@ -73,12 +73,12 @@ export async function iniciarSesion(
 }
 
 export async function crearCuenta(
-  cliente: Cliente,
+  conexion: Conexion,
   correo: string,
   clave: string,
   nombreCompleto: string,
 ) {
-  const { data: datos, error } = await cliente.auth.signUp({
+  const { data: datos, error } = await conexion.auth.signUp({
     email: correo,
     password: clave,
     options: { data: { full_name: nombreCompleto }, emailRedirectTo: urlApp() },
@@ -90,21 +90,21 @@ export async function crearCuenta(
   }
   if (!datos.session) return null
 
-  await guardarNombrePerfil(cliente, datos.session.user.id, nombreCompleto)
+  await guardarNombrePerfil(conexion, datos.session.user.id, nombreCompleto)
 
   return datos.session
 }
 
-export async function enviarEnlaceIngreso(cliente: Cliente, correo: string) {
-  const { error } = await cliente.auth.signInWithOtp({
+export async function enviarEnlaceIngreso(conexion: Conexion, correo: string) {
+  const { error } = await conexion.auth.signInWithOtp({
     email: correo,
     options: { emailRedirectTo: urlApp() },
   })
   if (error) throw error
 }
 
-export async function iniciarSesionConGoogle(cliente: Cliente) {
-  const { error } = await cliente.auth.signInWithOAuth({
+export async function iniciarSesionConGoogle(conexion: Conexion) {
+  const { error } = await conexion.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: urlApp(),
@@ -114,23 +114,23 @@ export async function iniciarSesionConGoogle(cliente: Cliente) {
   if (error) throw error
 }
 
-export async function enviarRecuperacionClave(cliente: Cliente, correo: string) {
-  const { error } = await cliente.auth.resetPasswordForEmail(correo, {
+export async function enviarRecuperacionClave(conexion: Conexion, correo: string) {
+  const { error } = await conexion.auth.resetPasswordForEmail(correo, {
     redirectTo: urlApp(),
   })
   if (error) throw error
 }
 
-export async function cambiarClave(cliente: Cliente, clave: string) {
-  const { error } = await cliente.auth.updateUser({ password: clave })
+export async function cambiarClave(conexion: Conexion, clave: string) {
+  const { error } = await conexion.auth.updateUser({ password: clave })
   if (error) throw error
 }
 
-export async function cerrarSesion(cliente: Cliente) {
-  const { error } = await cliente.auth.signOut()
+export async function cerrarSesion(conexion: Conexion) {
+  const { error } = await conexion.auth.signOut()
   if (!error) return
 
-  const { error: errorLocal } = await cliente.auth.signOut({ scope: 'local' })
+  const { error: errorLocal } = await conexion.auth.signOut({ scope: 'local' })
   if (errorLocal) throw errorLocal
 }
 

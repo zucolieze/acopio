@@ -10,7 +10,7 @@ import { PieDePagina } from '@/shared/ui/PieDePagina'
 import { Sobretitulo } from '@/shared/ui/Sobretitulo'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import { unirClases } from '@/shared/utils/unirClases'
-import { etiquetasModalidad, type WorkMode } from '@/shared/types/aplicacion'
+import { etiquetasModalidad, type Modalidad } from '@/shared/types/aplicacion'
 import type { RolIntegrante } from '@/shared/types/dominio'
 import { etiquetaTrabajo, type Miembro, type AccionMenuTrabajos } from '../tipos'
 import estilos from './PaginaTrabajos.module.css'
@@ -22,7 +22,7 @@ const etiquetasRol: Record<RolIntegrante, string> = {
 }
 
 type PropsPaginaTrabajos = {
-  modalidad: WorkMode | null
+  modalidad: Modalidad | null
   accion: AccionMenuTrabajos
   miembros: Miembro[]
   trabajoElegidoId: string

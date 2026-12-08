@@ -21,10 +21,10 @@ import {
   type FilaLote,
 } from './mapeadores'
 
-type Cliente = SupabaseClient<Database>
+type Conexion = SupabaseClient<Database>
 
 export async function obtenerActividadDelTrabajo(
-  cliente: Cliente,
+  conexion: Conexion,
   trabajoId: string,
   idsTrabajosConFijados: string[] = [],
 ): Promise<ActividadDelTrabajo> {
@@ -37,14 +37,14 @@ export async function obtenerActividadDelTrabajo(
     resultadoBitacora,
     resultadoCampanias,
   ] = await Promise.all([
-    cliente
+    conexion
       .from('destinations')
       .select('*')
       .eq('group_id', trabajoId)
       .order('created_at', { ascending: false }),
     // Destinos fijados en otros trabajos donde la persona es carrero.
     otrosTrabajos.length > 0
-      ? cliente
+      ? conexion
           .from('destinations')
           .select('*')
           .eq('pinned', true)
@@ -52,15 +52,15 @@ export async function obtenerActividadDelTrabajo(
           .is('deleted_at', null)
           .in('group_id', otrosTrabajos)
       : Promise.resolve({ data: [] as FilaDestino[], error: null }),
-    cliente.from('fields').select('*').eq('group_id', trabajoId).order('created_at'),
-    cliente.from('members').select('user_id, role').eq('group_id', trabajoId),
-    cliente
+    conexion.from('fields').select('*').eq('group_id', trabajoId).order('created_at'),
+    conexion.from('members').select('user_id, role').eq('group_id', trabajoId),
+    conexion
       .from('change_audit')
       .select('*')
       .eq('group_id', trabajoId)
       .order('occurred_at', { ascending: false })
       .limit(100),
-    cliente.from('seasons').select('id').eq('group_id', trabajoId).order('created_at'),
+    conexion.from('seasons').select('id').eq('group_id', trabajoId).order('created_at'),
   ])
 
   if (resultadoDestinos.error) throw resultadoDestinos.error
@@ -74,7 +74,7 @@ export async function obtenerActividadDelTrabajo(
   const idsCampos = campos.map((campo) => campo.id)
   let lotes: FilaLote[] = []
   if (idsCampos.length > 0) {
-    const { data: datos, error } = await cliente
+    const { data: datos, error } = await conexion
       .from('lots')
       .select('*')
       .in('field_id', idsCampos)
@@ -88,7 +88,7 @@ export async function obtenerActividadDelTrabajo(
   // Destinos de otros trabajos que recibieron descargas de lotes de este trabajo.
   if (lotes.length > 0) {
     const idsConocidos = new Set(destinos.map((destino) => destino.id))
-    const { data: datos, error } = await cliente
+    const { data: datos, error } = await conexion
       .from('loads')
       .select('destination_id')
       .in('lot_id', lotes.map((lote) => lote.id))
@@ -98,7 +98,7 @@ export async function obtenerActividadDelTrabajo(
       (id) => !idsConocidos.has(id),
     )
     if (idsFaltantes.length > 0) {
-      const { data: externos, error: errorExternos } = await cliente
+      const { data: externos, error: errorExternos } = await conexion
         .from('destinations')
         .select('*')
         .in('id', idsFaltantes)
@@ -109,7 +109,7 @@ export async function obtenerActividadDelTrabajo(
 
   let descargas: FilaDescarga[] = []
   if (destinos.length > 0) {
-    const { data: datos, error } = await cliente
+    const { data: datos, error } = await conexion
       .from('loads')
       .select('*')
       .in('destination_id', destinos.map((destino) => destino.id))
@@ -129,12 +129,12 @@ export async function obtenerActividadDelTrabajo(
   let lotesAjenos: FilaLote[] = []
   let camposAjenos: FilaCampo[] = []
   if (idsLotesAjenos.length > 0) {
-    const { data: datos, error } = await cliente.from('lots').select('*').in('id', idsLotesAjenos)
+    const { data: datos, error } = await conexion.from('lots').select('*').in('id', idsLotesAjenos)
     if (error) throw error
     lotesAjenos = datos
     const idsCamposAjenos = [...new Set(datos.map((lote) => lote.field_id))]
     if (idsCamposAjenos.length > 0) {
-      const { data: filasCampos, error: errorCampos } = await cliente
+      const { data: filasCampos, error: errorCampos } = await conexion
         .from('fields')
         .select('*')
         .in('id', idsCamposAjenos)
@@ -157,7 +157,7 @@ export async function obtenerActividadDelTrabajo(
 
   let nombresPerfiles: Record<string, string> = {}
   if (idsUsuarios.length > 0) {
-    const { data: perfiles, error } = await cliente
+    const { data: perfiles, error } = await conexion
       .from('profiles')
       .select('id, full_name')
       .in('id', idsUsuarios)
@@ -189,12 +189,12 @@ export async function obtenerActividadDelTrabajo(
 }
 
 export async function createField(
-  cliente: Cliente,
+  conexion: Conexion,
   trabajoId: string,
   campaniaId: string,
   nombre: string,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('fields')
     .insert({ group_id: trabajoId, season_id: campaniaId, name: nombre })
     .select('*')
@@ -203,8 +203,8 @@ export async function createField(
   return datos
 }
 
-export async function updateField(cliente: Cliente, campoId: string, nombre: string) {
-  const { data: datos, error } = await cliente
+export async function updateField(conexion: Conexion, campoId: string, nombre: string) {
+  const { data: datos, error } = await conexion
     .from('fields')
     .update({ name: nombre })
     .eq('id', campoId)
@@ -215,12 +215,12 @@ export async function updateField(cliente: Cliente, campoId: string, nombre: str
 }
 
 export async function crearLote(
-  cliente: Cliente,
+  conexion: Conexion,
   campoId: string,
   nombre: string,
   cereal: string,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('lots')
     .insert({ field_id: campoId, name: nombre, cereal })
     .select('id')
@@ -229,8 +229,8 @@ export async function crearLote(
   return datos.id
 }
 
-export async function actualizarLote(cliente: Cliente, loteId: string, nombre: string) {
-  const { data: datos, error } = await cliente
+export async function actualizarLote(conexion: Conexion, loteId: string, nombre: string) {
+  const { data: datos, error } = await conexion
     .from('lots')
     .update({ name: nombre })
     .eq('id', loteId)
@@ -241,11 +241,11 @@ export async function actualizarLote(cliente: Cliente, loteId: string, nombre: s
 }
 
 export async function actualizarDatosLote(
-  cliente: Cliente,
+  conexion: Conexion,
   loteId: string,
   cambios: CambiosLote,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('lots')
     .update(deCambiosLote(cambios))
     .eq('id', loteId)
@@ -255,8 +255,8 @@ export async function actualizarDatosLote(
   if (!datos) throw new Error('No se encontró el lote o no tenés permiso para editarlo.')
 }
 
-export async function eliminarLote(cliente: Cliente, loteId: string) {
-  const { data: datos, error } = await cliente
+export async function eliminarLote(conexion: Conexion, loteId: string) {
+  const { data: datos, error } = await conexion
     .from('lots')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', loteId)
@@ -268,7 +268,7 @@ export async function eliminarLote(cliente: Cliente, loteId: string) {
 }
 
 export async function crearDestino(
-  cliente: Cliente,
+  conexion: Conexion,
   trabajoId: string,
   usuarioId: string,
   loteId: string,
@@ -277,7 +277,7 @@ export async function crearDestino(
   capacidadKilos: number | null,
   humedadInicial: number | null,
 ) {
-  const { error } = await cliente.from('destinations').insert({
+  const { error } = await conexion.from('destinations').insert({
     group_id: trabajoId,
     created_by: usuarioId,
     lot_id: loteId,
@@ -291,13 +291,13 @@ export async function crearDestino(
 }
 
 export async function agregarDescarga(
-  cliente: Cliente,
+  conexion: Conexion,
   destinoId: string,
   usuarioId: string,
   kilos: number,
   loteId: string,
 ) {
-  const { error } = await cliente.from('loads').insert({
+  const { error } = await conexion.from('loads').insert({
     destination_id: destinoId,
     lot_id: loteId,
     created_by: usuarioId,
@@ -307,13 +307,13 @@ export async function agregarDescarga(
 }
 
 export async function cerrarDestino(
-  cliente: Cliente,
+  conexion: Conexion,
   destinoId: string,
   humedadCierre: number | null,
   cerradoDesdeTrabajoId: string,
 ) {
   const humedadCierreEn = humedadCierre === null ? null : new Date().toISOString()
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('destinations')
     .update({
       status: 'cerrado',
@@ -330,11 +330,11 @@ export async function cerrarDestino(
 }
 
 export async function actualizarDestino(
-  cliente: Cliente,
+  conexion: Conexion,
   destinoId: string,
   cambios: CambiosDestino,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('destinations')
     .update(deCambiosDestino(cambios))
     .eq('id', destinoId)
@@ -344,8 +344,8 @@ export async function actualizarDestino(
   if (!datos) throw new Error('No se encontró el destino o no tenés permiso para editarlo.')
 }
 
-export async function eliminarDestino(cliente: Cliente, destinoId: string) {
-  const { data: datos, error } = await cliente
+export async function eliminarDestino(conexion: Conexion, destinoId: string) {
+  const { data: datos, error } = await conexion
     .from('destinations')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', destinoId)
@@ -357,12 +357,12 @@ export async function eliminarDestino(cliente: Cliente, destinoId: string) {
 }
 
 export async function actualizarDescarga(
-  cliente: Cliente,
+  conexion: Conexion,
   descargaId: string,
   kilos: number,
   fecha: Date,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('loads')
     .update({ kg: kilos, date: fecha.toISOString() })
     .eq('id', descargaId)
@@ -373,11 +373,11 @@ export async function actualizarDescarga(
 }
 
 export async function asignarResponsableDescarga(
-  cliente: Cliente,
+  conexion: Conexion,
   descargaId: string,
   usuarioId: string | null,
 ) {
-  const { error } = await cliente.rpc('set_load_attribution', {
+  const { error } = await conexion.rpc('set_load_attribution', {
     p_load_id: descargaId,
     p_created_by: usuarioId,
   })
@@ -385,11 +385,11 @@ export async function asignarResponsableDescarga(
 }
 
 export async function fijarDestino(
-  cliente: Cliente,
+  conexion: Conexion,
   destinoId: string,
   fijado: boolean,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('destinations')
     .update({ pinned: fijado })
     .eq('id', destinoId)
@@ -400,26 +400,26 @@ export async function fijarDestino(
 }
 
 export async function reactivarDestino(
-  cliente: Cliente,
+  conexion: Conexion,
   destinoId: string,
   humedadInicial: number | null,
 ) {
-  const { error } = await cliente.rpc('reopen_destination', {
+  const { error } = await conexion.rpc('reopen_destination', {
     p_destination_id: destinoId,
     p_opening_humidity: humedadInicial,
   })
   if (error) throw error
 }
 
-export async function restaurarDestino(cliente: Cliente, destinoId: string) {
-  const { error } = await cliente.rpc('restore_destination', {
+export async function restaurarDestino(conexion: Conexion, destinoId: string) {
+  const { error } = await conexion.rpc('restore_destination', {
     p_destination_id: destinoId,
   })
   if (error) throw error
 }
 
-export async function eliminarDescarga(cliente: Cliente, descargaId: string) {
-  const { data: datos, error } = await cliente
+export async function eliminarDescarga(conexion: Conexion, descargaId: string) {
+  const { data: datos, error } = await conexion
     .from('loads')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', descargaId)

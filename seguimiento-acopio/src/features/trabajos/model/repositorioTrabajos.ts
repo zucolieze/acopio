@@ -5,13 +5,13 @@ import type { RolIntegrante } from '@/shared/types/dominio'
 import { formatearPeriodo } from '@/shared/utils/formato'
 import type { Miembro } from '../tipos'
 
-type Cliente = SupabaseClient<Database>
+type Conexion = SupabaseClient<Database>
 
 export async function obtenerMiembros(
-  cliente: Cliente,
+  conexion: Conexion,
   usuarioId: string,
 ): Promise<Miembro[]> {
-  const { data: filasIntegrantes, error: errorIntegrantes } = await cliente
+  const { data: filasIntegrantes, error: errorIntegrantes } = await conexion
     .from('members')
     .select('group_id, role')
     .eq('user_id', usuarioId)
@@ -19,7 +19,7 @@ export async function obtenerMiembros(
   if (errorIntegrantes) throw errorIntegrantes
   if (filasIntegrantes.length === 0) return []
 
-  const { data: trabajos, error: errorTrabajos } = await cliente
+  const { data: trabajos, error: errorTrabajos } = await conexion
     .from('groups')
     .select('id, name, invite_code, deleted_at, created_at, archived_at')
     .in('id', filasIntegrantes.map((integrante) => integrante.group_id))
@@ -42,8 +42,8 @@ export async function obtenerMiembros(
   })
 }
 
-export async function archivarTrabajo(cliente: Cliente, trabajoId: string, archivado: boolean) {
-  const { error } = await cliente.rpc('set_group_archived', {
+export async function archivarTrabajo(conexion: Conexion, trabajoId: string, archivado: boolean) {
+  const { error } = await conexion.rpc('set_group_archived', {
     p_group_id: trabajoId,
     p_archived: archivado,
   })
@@ -51,11 +51,11 @@ export async function archivarTrabajo(cliente: Cliente, trabajoId: string, archi
 }
 
 export async function crearTrabajo(
-  cliente: Cliente,
+  conexion: Conexion,
   nombre: string,
   rol: RolIntegrante,
 ) {
-  const { data: datos, error } = await cliente.rpc('create_group', {
+  const { data: datos, error } = await conexion.rpc('create_group', {
     p_name: nombre,
     p_role: aRolEnBase(rol),
   })
@@ -66,11 +66,11 @@ export async function crearTrabajo(
 }
 
 export async function unirseATrabajo(
-  cliente: Cliente,
+  conexion: Conexion,
   codigoInvitacion: string,
   rol: RolIntegrante,
 ) {
-  const { data: datos, error } = await cliente.rpc('join_group', {
+  const { data: datos, error } = await conexion.rpc('join_group', {
     p_invite_code: codigoInvitacion,
     p_role: aRolEnBase(rol),
   })
@@ -81,11 +81,11 @@ export async function unirseATrabajo(
 }
 
 export async function actualizarTrabajo(
-  cliente: Cliente,
+  conexion: Conexion,
   trabajoId: string,
   nombre: string,
 ) {
-  const { data: datos, error } = await cliente
+  const { data: datos, error } = await conexion
     .from('groups')
     .update({ name: nombre })
     .eq('id', trabajoId)
@@ -95,8 +95,8 @@ export async function actualizarTrabajo(
   if (!datos) throw new Error('No se encontró el trabajo o no tenés permiso para editarlo.')
 }
 
-export async function eliminarTrabajo(cliente: Cliente, trabajoId: string) {
-  const { data: datos, error } = await cliente
+export async function eliminarTrabajo(conexion: Conexion, trabajoId: string) {
+  const { data: datos, error } = await conexion
     .from('groups')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', trabajoId)

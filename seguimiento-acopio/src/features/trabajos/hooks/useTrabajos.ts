@@ -12,41 +12,41 @@ import {
 } from '../model/repositorioTrabajos'
 import type { Miembro } from '../tipos'
 
-type Cliente = ClienteSupabase
+type Conexion = ClienteSupabase
 
-export function useTrabajos(cliente: Cliente | null, usuarioId: string | undefined) {
+export function useTrabajos(conexion: Conexion | null, usuarioId: string | undefined) {
   const [miembros, establecerMiembros] = useState<Miembro[]>([])
   const [cargando, establecerCargando] = useState(false)
   const [ocupado, establecerOcupado] = useState(false)
-  const [error, setError] = useState('')
+  const [error, establecerError] = useState('')
   const [aviso, establecerAviso] = useState('')
 
   const recargar = useCallback(async () => {
-    if (!cliente || !usuarioId) {
+    if (!conexion || !usuarioId) {
       establecerMiembros([])
       return []
     }
     establecerCargando(true)
     try {
-      const miembrosSiguientes = await obtenerMiembros(cliente, usuarioId)
+      const miembrosSiguientes = await obtenerMiembros(conexion, usuarioId)
       establecerMiembros(miembrosSiguientes)
-      setError('')
+      establecerError('')
       return miembrosSiguientes
     } catch (errorCargar) {
-      setError(mensajeDeError(errorCargar))
+      establecerError(mensajeDeError(errorCargar))
       throw errorCargar
     } finally {
       establecerCargando(false)
     }
-  }, [cliente, usuarioId])
+  }, [conexion, usuarioId])
 
   useEffect(() => {
-    setError('')
+    establecerError('')
     establecerAviso('')
     void recargar().catch(() => undefined)
-    if (!cliente || !usuarioId) return
+    if (!conexion || !usuarioId) return
 
-    const canal = cliente
+    const canal = conexion
       .channel(`group-memberships-${usuarioId}`)
       .on(
         'postgres_changes',
@@ -56,113 +56,113 @@ export function useTrabajos(cliente: Cliente | null, usuarioId: string | undefin
       .subscribe()
 
     return () => {
-      void cliente.removeChannel(canal)
+      void conexion.removeChannel(canal)
     }
-  }, [cliente, recargar, usuarioId])
+  }, [conexion, recargar, usuarioId])
 
   const crear = useCallback(
     async (nombre: string, rol: RolIntegrante) => {
-      if (!cliente) throw new Error('No se pudo conectar con la base de datos.')
+      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
       establecerOcupado(true)
-      setError('')
+      establecerError('')
       establecerAviso('')
       try {
-        const trabajoId = await crearTrabajoEnRepositorio(cliente, nombre, rol)
+        const trabajoId = await crearTrabajoEnRepositorio(conexion, nombre, rol)
         await recargar()
         establecerAviso('Trabajo creado. Ya podés compartir el código de invitación.')
         return trabajoId
       } catch (errorCrear) {
-        setError(mensajeDeError(errorCrear))
+        establecerError(mensajeDeError(errorCrear))
         return null
       } finally {
         establecerOcupado(false)
       }
     },
-    [cliente, recargar],
+    [conexion, recargar],
   )
 
   const unirse = useCallback(
     async (codigoInvitacion: string, rol: RolIntegrante) => {
-      if (!cliente) throw new Error('No se pudo conectar con la base de datos.')
+      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
       establecerOcupado(true)
-      setError('')
+      establecerError('')
       establecerAviso('')
       try {
-        const trabajoId = await unirseATrabajoEnRepositorio(cliente, codigoInvitacion, rol)
+        const trabajoId = await unirseATrabajoEnRepositorio(conexion, codigoInvitacion, rol)
         await recargar()
         establecerAviso('Te sumaste al trabajo.')
         return trabajoId
       } catch (errorUnirse) {
-        setError(mensajeDeError(errorUnirse))
+        establecerError(mensajeDeError(errorUnirse))
         return null
       } finally {
         establecerOcupado(false)
       }
     },
-    [cliente, recargar],
+    [conexion, recargar],
   )
 
   const renombrar = useCallback(
     async (trabajoId: string, nombre: string) => {
-      if (!cliente) throw new Error('No se pudo conectar con la base de datos.')
+      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
       establecerOcupado(true)
-      setError('')
+      establecerError('')
       establecerAviso('')
       try {
-        await actualizarTrabajoEnRepositorio(cliente, trabajoId, nombre.trim())
+        await actualizarTrabajoEnRepositorio(conexion, trabajoId, nombre.trim())
         await recargar()
         establecerAviso('Trabajo actualizado. El cambio quedó registrado.')
         return true
       } catch (errorActualizar) {
-        setError(mensajeDeError(errorActualizar))
+        establecerError(mensajeDeError(errorActualizar))
         return false
       } finally {
         establecerOcupado(false)
       }
     },
-    [cliente, recargar],
+    [conexion, recargar],
   )
 
   const eliminar = useCallback(
     async (trabajoId: string) => {
-      if (!cliente) throw new Error('No se pudo conectar con la base de datos.')
+      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
       establecerOcupado(true)
-      setError('')
+      establecerError('')
       establecerAviso('')
       try {
-        await eliminarTrabajoEnRepositorio(cliente, trabajoId)
+        await eliminarTrabajoEnRepositorio(conexion, trabajoId)
         await recargar()
         establecerAviso('Trabajo eliminado del menú. El historial queda conservado.')
         return true
       } catch (errorEliminar) {
-        setError(mensajeDeError(errorEliminar))
+        establecerError(mensajeDeError(errorEliminar))
         return false
       } finally {
         establecerOcupado(false)
       }
     },
-    [cliente, recargar],
+    [conexion, recargar],
   )
 
   const archivar = useCallback(
     async (trabajoId: string, archivado: boolean) => {
-      if (!cliente) throw new Error('No se pudo conectar con la base de datos.')
+      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
       establecerOcupado(true)
-      setError('')
+      establecerError('')
       establecerAviso('')
       try {
-        await archivarTrabajo(cliente, trabajoId, archivado)
+        await archivarTrabajo(conexion, trabajoId, archivado)
         await recargar()
         establecerAviso(archivado ? 'Trabajo archivado.' : 'Trabajo recuperado del archivo.')
         return true
       } catch (errorArchivar) {
-        setError(mensajeDeError(errorArchivar))
+        establecerError(mensajeDeError(errorArchivar))
         return false
       } finally {
         establecerOcupado(false)
       }
     },
-    [cliente, recargar],
+    [conexion, recargar],
   )
 
   return {
@@ -170,7 +170,7 @@ export function useTrabajos(cliente: Cliente | null, usuarioId: string | undefin
     cargando,
     ocupado,
     error,
-    setError,
+    establecerError,
     aviso,
     establecerAviso,
     recargar,

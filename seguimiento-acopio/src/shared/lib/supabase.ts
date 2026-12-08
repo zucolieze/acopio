@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 
-/** Cliente tipado; las features lo reciben y se lo pasan a `model/`. */
+/** Conexión tipada con Supabase; las features lo reciben y se lo pasan a `model/`. */
 export type ClienteSupabase = SupabaseClient<Database>
 
 let clienteSupabase: ReturnType<typeof createClient<Database>> | undefined

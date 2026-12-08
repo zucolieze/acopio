@@ -84,7 +84,7 @@ function ItemDescarga({
 }) {
   const [editando, establecerEditando] = useState(false)
   const [cambiandoResponsable, establecerCambiandoResponsable] = useState(false)
-  const [kilos, setKilos] = useState(String(registro.kilos))
+  const [kilos, establecerKilos] = useState(String(registro.kilos))
   const [fecha, establecerFecha] = useState(aValorLocal(registro.fecha))
 
   function enviarEdicion(evento: React.FormEvent<HTMLFormElement>) {
@@ -146,7 +146,7 @@ function ItemDescarga({
             type="button"
             disabled={ocupado}
             onClick={() => {
-              setKilos(String(registro.kilos))
+              establecerKilos(String(registro.kilos))
               establecerFecha(aValorLocal(registro.fecha))
               establecerEditando((actual) => !actual)
             }}
@@ -174,7 +174,7 @@ function ItemDescarga({
               step="0.01"
               type="number"
               value={kilos}
-              onChange={(evento) => setKilos(evento.target.value)}
+              onChange={(evento) => establecerKilos(evento.target.value)}
             />
           </label>
           <label>

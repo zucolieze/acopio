@@ -4,7 +4,7 @@ import { mensajeDeError } from '@/shared/utils/errores'
 import {
   mensajeErrorAcceso,
   limpiarErrorAccesoDeUrl,
-  crearEstadoCliente,
+  crearEstadoConexion,
   obtenerNombrePerfil,
   leerErrorAccesoDeUrl,
   guardarNombrePerfil,
@@ -21,10 +21,10 @@ import type { ModoAcceso } from '../tipos'
 const SEGUNDOS_REENVIO = 60
 
 export function useAcceso() {
-  const [estadoCliente] = useState(crearEstadoCliente)
-  const { cliente, error: errorConfiguracion } = estadoCliente
+  const [estadoConexion] = useState(crearEstadoConexion)
+  const { conexion, error: errorConfiguracion } = estadoConexion
   const [sesion, establecerSesion] = useState<Session | null>(null)
-  const [iniciando, establecerIniciando] = useState(Boolean(cliente))
+  const [iniciando, establecerIniciando] = useState(Boolean(conexion))
   const [cargandoCuenta, establecerCargandoCuenta] = useState(false)
   const [correo, establecerCorreo] = useState('')
   const [clave, establecerClave] = useState('')
@@ -36,30 +36,30 @@ export function useAcceso() {
   const [reenvioEn, establecerReenvioEn] = useState(0)
   const [recuperando, establecerRecuperando] = useState(false)
   const [ocupado, establecerOcupado] = useState('')
-  const [error, setError] = useState(leerErrorAccesoDeUrl)
+  const [error, establecerError] = useState(leerErrorAccesoDeUrl)
   const [aviso, establecerAviso] = useState('')
   const usuarioCargadoId = useRef<string | null>(null)
 
   const cargarCuenta = useCallback(
     async (sesionActual: Session) => {
-      if (!cliente) return
+      if (!conexion) return
       if (usuarioCargadoId.current === sesionActual.user.id) return
       usuarioCargadoId.current = sesionActual.user.id
       establecerCargandoCuenta(true)
 
       try {
-        const perfil = await obtenerNombrePerfil(cliente, sesionActual)
+        const perfil = await obtenerNombrePerfil(conexion, sesionActual)
         establecerNombreCompleto(perfil.displayName)
         establecerNecesitaNombre(perfil.nombreGuardado === null)
       } catch (errorCargar) {
         usuarioCargadoId.current = null
-        setError(mensajeDeError(errorCargar))
+        establecerError(mensajeDeError(errorCargar))
         throw errorCargar
       } finally {
         establecerCargandoCuenta(false)
       }
     },
-    [cliente],
+    [conexion],
   )
 
   useEffect(() => {
@@ -73,12 +73,12 @@ export function useAcceso() {
   }, [reenvioEn])
 
   useEffect(() => {
-    if (!cliente) return
+    if (!conexion) return
     let montado = true
 
     const {
       data: { subscription: suscripcion },
-    } = cliente.auth.onAuthStateChange((evento, sesionSiguiente) => {
+    } = conexion.auth.onAuthStateChange((evento, sesionSiguiente) => {
       if (!montado) return
       establecerSesion(sesionSiguiente)
 
@@ -104,7 +104,7 @@ export function useAcceso() {
       }
     })
 
-    void cliente.auth
+    void conexion.auth
       .getSession()
       .then(async ({ data: datos, error: errorSesion }) => {
         if (errorSesion) throw errorSesion
@@ -113,7 +113,7 @@ export function useAcceso() {
         if (datos.session) await cargarCuenta(datos.session)
       })
       .catch((errorCargar: unknown) => {
-        if (montado) setError(mensajeErrorAcceso(errorCargar))
+        if (montado) establecerError(mensajeErrorAcceso(errorCargar))
       })
       .finally(() => {
         if (montado) establecerIniciando(false)
@@ -123,11 +123,11 @@ export function useAcceso() {
       montado = false
       suscripcion.unsubscribe()
     }
-  }, [cliente, cargarCuenta])
+  }, [conexion, cargarCuenta])
 
   function establecerModoAcceso(modo: ModoAcceso) {
     establecerEstadoModoAcceso(modo)
-    setError('')
+    establecerError('')
     establecerAviso('')
     establecerEnlaceEnviadoA(null)
     establecerClave('')
@@ -135,20 +135,20 @@ export function useAcceso() {
 
   function comenzar() {
     establecerOcupado('auth')
-    setError('')
+    establecerError('')
     establecerAviso('')
   }
 
   async function solicitarEnlaceIngreso(direccion: string) {
-    if (!cliente) return
+    if (!conexion) return
     comenzar()
 
     try {
-      await enviarEnlaceIngreso(cliente, direccion)
+      await enviarEnlaceIngreso(conexion, direccion)
       establecerEnlaceEnviadoA(direccion)
       establecerReenvioEn(SEGUNDOS_REENVIO)
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
@@ -165,13 +165,13 @@ export function useAcceso() {
   }
 
   async function manejarGoogle() {
-    if (!cliente) return
+    if (!conexion) return
     comenzar()
 
     try {
-      await iniciarSesionConGoogle(cliente)
+      await iniciarSesionConGoogle(conexion)
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
@@ -179,16 +179,16 @@ export function useAcceso() {
 
   async function manejarIniciarSesion(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (!cliente) return
+    if (!conexion) return
     comenzar()
 
     try {
-      const sesionSiguiente = await iniciarSesionDeCuenta(cliente, correo.trim(), clave)
+      const sesionSiguiente = await iniciarSesionDeCuenta(conexion, correo.trim(), clave)
       establecerSesion(sesionSiguiente)
       establecerClave('')
       await cargarCuenta(sesionSiguiente)
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
@@ -196,12 +196,12 @@ export function useAcceso() {
 
   async function manejarCrearCuenta(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (!cliente) return
+    if (!conexion) return
     comenzar()
 
     try {
       const sesionSiguiente = await crearCuentaNueva(
-        cliente,
+        conexion,
         correo.trim(),
         clave,
         nombreRegistro.trim(),
@@ -220,7 +220,7 @@ export function useAcceso() {
         )
       }
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
@@ -228,60 +228,60 @@ export function useAcceso() {
 
   async function manejarRecuperar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (!cliente) return
+    if (!conexion) return
     comenzar()
 
     try {
-      await enviarRecuperacionClave(cliente, correo.trim())
+      await enviarRecuperacionClave(conexion, correo.trim())
       establecerAviso(
         'Listo. Si ese correo tiene una cuenta, te mandamos un enlace para elegir una contraseña nueva. Mirá también en Spam.',
       )
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
   }
 
   async function manejarCambiarClave(claveNueva: string) {
-    if (!cliente) return
+    if (!conexion) return
     comenzar()
 
     try {
-      await cambiarClaveDeCuenta(cliente, claveNueva)
+      await cambiarClaveDeCuenta(conexion, claveNueva)
       establecerRecuperando(false)
       establecerAviso('Contraseña actualizada.')
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
   }
 
   async function manejarGuardarNombre(nombre: string) {
-    if (!cliente || !sesion) return
+    if (!conexion || !sesion) return
     comenzar()
 
     try {
       const recortado = nombre.trim()
-      await guardarNombrePerfil(cliente, sesion.user.id, recortado)
+      await guardarNombrePerfil(conexion, sesion.user.id, recortado)
       establecerNombreCompleto(recortado)
       establecerNecesitaNombre(false)
     } catch (errorGuardar) {
-      setError(mensajeDeError(errorGuardar))
+      establecerError(mensajeDeError(errorGuardar))
     } finally {
       establecerOcupado('')
     }
   }
 
   async function manejarCerrarSesion() {
-    if (!cliente) return
+    if (!conexion) return
     establecerOcupado('signout')
-    setError('')
+    establecerError('')
     try {
-      await cerrarSesionDeCuenta(cliente)
+      await cerrarSesionDeCuenta(conexion)
     } catch (errorAcceso) {
-      setError(mensajeErrorAcceso(errorAcceso))
+      establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
       establecerOcupado('')
     }
@@ -290,7 +290,7 @@ export function useAcceso() {
   const esAdminDePrueba = sesion?.user.app_metadata.debug_admin === true
 
   return {
-    cliente,
+    conexion,
     errorConfiguracion,
     sesion,
     nombreCompleto,
@@ -314,7 +314,7 @@ export function useAcceso() {
     reenvioEn,
     ocupado,
     error,
-    setError,
+    establecerError,
     aviso,
     establecerAviso,
     esAdminDePrueba,

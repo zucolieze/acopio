@@ -74,7 +74,7 @@ function ItemLote({
 }) {
   const [editando, establecerEditando] = useState(false)
   const [nombre, establecerNombre] = useState(lote.nombre)
-  const [cereal, setCereal] = useState(lote.cereal ?? '')
+  const [cereal, establecerCereal] = useState(lote.cereal ?? '')
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -97,7 +97,7 @@ function ItemLote({
           <select
             value={cereal}
             aria-label="Cereal del lote"
-            onChange={(evento) => setCereal(evento.target.value)}
+            onChange={(evento) => establecerCereal(evento.target.value)}
           >
             {!lote.cereal && <option value="">Sin cereal</option>}
             {opcionesCereal.map((opcion) => (
@@ -122,7 +122,7 @@ function ItemLote({
               disabled={ocupado}
               onClick={() => {
                 establecerNombre(lote.nombre)
-                setCereal(lote.cereal ?? '')
+                establecerCereal(lote.cereal ?? '')
                 establecerEditando(true)
               }}
             >

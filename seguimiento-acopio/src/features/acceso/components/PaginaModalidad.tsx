@@ -8,7 +8,7 @@ import { PieDePagina } from '@/shared/ui/PieDePagina'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import { unirClases } from '@/shared/utils/unirClases'
 import estilos from './PaginaModalidad.module.css'
-import type { WorkMode } from '@/shared/types/aplicacion'
+import type { Modalidad } from '@/shared/types/aplicacion'
 
 type PropsPaginaModalidad = {
   nombreBienvenida: string
@@ -16,7 +16,7 @@ type PropsPaginaModalidad = {
   ocupado: boolean
   error: string
   aviso: string
-  alElegirModalidad: (modalidad: WorkMode) => void
+  alElegirModalidad: (modalidad: Modalidad) => void
   alCerrarSesion: () => void
 }
 
