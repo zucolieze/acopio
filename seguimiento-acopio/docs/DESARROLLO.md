@@ -142,7 +142,7 @@ a mano desde el panel de Supabase. En orden:
 El cliente tipado está en `src/shared/lib/supabase.ts` y los tipos en
 `src/shared/lib/database.types.ts` (se regeneran con `npm.cmd run db:types`, con
 la base local iniciada). El acceso a datos está separado por feature en
-`src/features/auth/model/`, `src/features/groups/model/` y
-`src/features/loads/model/`.
+`src/features/acceso/model/`, `src/features/trabajos/model/` y
+`src/features/cargas/model/`.
 
 Para el nombre de cada objeto, ver [GLOSARIO.md](GLOSARIO.md).

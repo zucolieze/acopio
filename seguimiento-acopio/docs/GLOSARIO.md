@@ -269,6 +269,11 @@ sale de las migraciones; en la Etapa 8 se verifica contra la base real.
 
 ## Código del frontend
 
+Aplicado en la Etapa 7. Además de estos nombres, los manejadores, estados y
+booleanos siguen las convenciones de [ARQUITECTURA.md](ARQUITECTURA.md). El recuadro
+que envuelve una tarjeta de destino se llama `RecuadroDestino`, para dejar
+`TarjetaDestino` al componente que el glosario llama así.
+
 ### Hooks
 
 | Actual | Propuesto |

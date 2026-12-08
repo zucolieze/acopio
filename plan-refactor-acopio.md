@@ -689,7 +689,7 @@ empaquetada (Trusted Web Activity), y tener claro qué falta para ese hito.
 4. Verificación final del refactor (ver "Pendiente para la verificación final"
    en `docs/HOJA-DE-RUTA.md`):
    - Borrá `createField` y `updateField` de
-     `features/loads/model/loadsRepository.ts`: no se usan desde el frontend.
+     `features/cargas/model/repositorioCargas.ts`: no se usan desde el frontend.
    - Revisá junto conmigo el panel de Supabase para confirmar el estado de
      `docs/ACCESO.md` (registro abierto, Google y SMTP propio).
 

@@ -45,7 +45,7 @@ Tareas que se dejan para la última etapa del refactor (Etapa 13), cuando se
 verifica y valida todo:
 
 - **Borrar código sin uso:** `createField` y `updateField` en
-  `features/loads/model/loadsRepository.ts`. El frontend ya no los llama porque
+  `features/cargas/model/repositorioCargas.ts`. El frontend ya no los llama porque
   el campo se crea solo con el trabajo. Mientras tanto no se renombran en la
   Etapa 7.
 - **Confirmar la configuración remota** de [ACCESO.md](ACCESO.md) mirando el
