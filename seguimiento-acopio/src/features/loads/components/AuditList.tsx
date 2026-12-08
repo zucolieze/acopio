@@ -1,30 +1,30 @@
 import { formatKilos } from '@/shared/utils/format'
 import { formatHumidity } from '@/shared/utils/humidity'
-import type { ChangeAudit, Lot } from '../types'
+import type { RegistroBitacora, Lote } from '../types'
 import estilos from './AuditList.module.css'
 
 const fieldLabels: Record<string, string> = {
-  kg: 'Kilos',
-  date: 'Fecha de descarga',
-  name: 'Nombre',
-  lot_id: 'Lote',
-  destination_type: 'Tipo de destino',
-  capacity_kg: 'Límite del camión',
-  created_by: 'Responsable de la descarga',
-  opening_humidity: 'Humedad inicial',
-  opening_humidity_at: 'Fecha de humedad inicial',
-  closing_humidity: 'Humedad de cierre',
-  closing_humidity_at: 'Fecha de humedad de cierre',
-  closed_at: 'Fecha de cierre',
-  status: 'Estado',
-  deleted_at: 'Eliminación',
+  kilos: 'Kilos',
+  fecha: 'Fecha de descarga',
+  nombre: 'Nombre',
+  loteId: 'Lote',
+  tipo: 'Tipo de destino',
+  capacidadKilos: 'Límite del camión',
+  creadoPor: 'Responsable de la descarga',
+  humedadInicial: 'Humedad inicial',
+  humedadInicialEn: 'Fecha de humedad inicial',
+  humedadCierre: 'Humedad de cierre',
+  humedadCierreEn: 'Fecha de humedad de cierre',
+  cerradoEn: 'Fecha de cierre',
+  estado: 'Estado',
+  eliminadoEn: 'Eliminación',
   cereal: 'Cereal',
 }
 
 type AuditListProps = {
-  entries: ChangeAudit[]
+  entries: RegistroBitacora[]
   profileNames: Record<string, string>
-  lots?: Lot[]
+  lots?: Lote[]
   destinationName?: string
 }
 
@@ -34,7 +34,7 @@ export function AuditList({
   lots = [],
   destinationName,
 }: AuditListProps) {
-  const deletions = entries.filter((entry) => entry.action === 'eliminar')
+  const deletions = entries.filter((entry) => entry.accion === 'eliminar')
   if (deletions.length === 0) return null
 
   return (
@@ -46,30 +46,30 @@ export function AuditList({
           <li key={entry.id}>
             <div>
               <strong>
-                Se eliminó {entityLabel(entry.entity_type)}
-                {entry.entity_type === 'carga' && destinationName
+                Se eliminó {entityLabel(entry.tipoEntidad)}
+                {entry.tipoEntidad === 'carga' && destinationName
                   ? ` de ${destinationName}`
                   : ''}
               </strong>
               <span>
-                {new Date(entry.occurred_at).toLocaleString('es-AR')} ·{' '}
-                {entry.actor_id
-                  ? profileNames[entry.actor_id] ?? 'Integrante del grupo'
+                {new Date(entry.ocurrioEn).toLocaleString('es-AR')} ·{' '}
+                {entry.actorId
+                  ? profileNames[entry.actorId] ?? 'Integrante del grupo'
                   : 'Integrante del grupo'}
               </span>
             </div>
             <ul className={estilos.cambios}>
-              {Object.entries(entry.changes).map(([field, values]) => (
+              {Object.entries(entry.cambios).map(([field, values]) => (
                 <li key={field}>
                   {fieldLabels[field] ?? field}:{' '}
                   {displayValue(field, values.despues, lots, profileNames)}
                 </li>
               ))}
             </ul>
-            {entry.kg_delta !== null && entry.kg_delta !== 0 && (
+            {entry.diferenciaKilos !== null && entry.diferenciaKilos !== 0 && (
               <p className={estilos.diferencia}>
-                Diferencia: {entry.kg_delta > 0 ? '+' : ''}
-                {formatKilos(entry.kg_delta)} kg
+                Diferencia: {entry.diferenciaKilos > 0 ? '+' : ''}
+                {formatKilos(entry.diferenciaKilos)} kg
               </p>
             )}
           </li>
@@ -80,7 +80,7 @@ export function AuditList({
   )
 }
 
-function entityLabel(entity: ChangeAudit['entity_type']) {
+function entityLabel(entity: RegistroBitacora['tipoEntidad']) {
   switch (entity) {
     case 'carga':
       return 'descarga'
@@ -98,26 +98,26 @@ function entityLabel(entity: ChangeAudit['entity_type']) {
 function displayValue(
   field: string,
   value: unknown,
-  lots: Lot[],
+  lots: Lote[],
   profileNames: Record<string, string>,
 ) {
   if (value === null || value === undefined) return 'vacío'
-  if (field === 'created_by') {
+  if (field === 'creadoPor') {
     return profileNames[String(value)] ?? 'Integrante del grupo'
   }
-  if (field.endsWith('_at') || field === 'date') {
+  if (field.endsWith('En') || field === 'fecha') {
     const parsed = new Date(String(value))
     return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('es-AR')
   }
-  if (field === 'kg' || field === 'capacity_kg') return formatKilos(Number(value))
-  if (field.includes('humidity')) return formatHumidity(Number(value))
-  if (field === 'destination_type') {
+  if (field === 'kilos' || field === 'capacidadKilos') return formatKilos(Number(value))
+  if (field.includes('humedad') && !field.endsWith('En')) return formatHumidity(Number(value))
+  if (field === 'tipo') {
     return value === 'camion' ? 'Camión' : value === 'silo' ? 'Silo' : 'Silobolsa'
   }
-  if (field === 'lot_id') {
-    return lots.find((lot) => lot.id === value)?.name ?? 'Lote eliminado'
+  if (field === 'loteId') {
+    return lots.find((lot) => lot.id === value)?.nombre ?? 'Lote eliminado'
   }
-  if (field === 'status') return value === 'cerrado' ? 'Cerrado' : 'Activo'
-  if (field === 'deleted_at') return value === null ? 'No eliminado' : 'Eliminado'
+  if (field === 'estado') return value === 'cerrado' ? 'Cerrado' : 'Activo'
+  if (field === 'eliminadoEn') return value === null ? 'No eliminado' : 'Eliminado'
   return String(value)
 }

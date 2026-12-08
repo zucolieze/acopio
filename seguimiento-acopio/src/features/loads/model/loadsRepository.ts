@@ -1,15 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, DestinationType } from '@/shared/lib/database.types'
+import type { Database } from '@/shared/lib/database.types'
+import type { TipoDestino } from '@/shared/types/dominio'
 import type {
-  ChangeAudit,
-  Destination,
-  DestinationChanges,
-  Field,
-  GroupActivity,
-  Load,
-  Lot,
-  WorkMember,
+  ActividadDelTrabajo,
+  CambiosDestino,
+  CambiosLote,
 } from '../types'
+import {
+  aCampo,
+  aDescarga,
+  aDestino,
+  aIntegrante,
+  aLote,
+  aRegistroBitacora,
+  deCambiosDestino,
+  deCambiosLote,
+  type FilaCampo,
+  type FilaDescarga,
+  type FilaDestino,
+  type FilaLote,
+} from './mapeadores'
 
 type Client = SupabaseClient<Database>
 
@@ -17,7 +27,7 @@ export async function fetchGroupActivity(
   client: Client,
   groupId: string,
   pinnedFromGroupIds: string[] = [],
-): Promise<GroupActivity> {
+): Promise<ActividadDelTrabajo> {
   const otherGroups = pinnedFromGroupIds.filter((id) => id !== groupId)
   const [
     destinationsResult,
@@ -41,7 +51,7 @@ export async function fetchGroupActivity(
           .eq('status', 'activo')
           .is('deleted_at', null)
           .in('group_id', otherGroups)
-      : Promise.resolve({ data: [] as Destination[], error: null }),
+      : Promise.resolve({ data: [] as FilaDestino[], error: null }),
     client.from('fields').select('*').eq('group_id', groupId).order('created_at'),
     client.from('members').select('user_id, role').eq('group_id', groupId),
     client
@@ -60,9 +70,9 @@ export async function fetchGroupActivity(
   if (auditResult.error) throw auditResult.error
   if (seasonsResult.error) throw seasonsResult.error
 
-  const fields: Field[] = fieldsResult.data
+  const fields: FilaCampo[] = fieldsResult.data
   const fieldIds = fields.map((field) => field.id)
-  let lots: Lot[] = []
+  let lots: FilaLote[] = []
   if (fieldIds.length > 0) {
     const { data, error } = await client
       .from('lots')
@@ -73,7 +83,7 @@ export async function fetchGroupActivity(
     lots = data
   }
 
-  const destinations: Destination[] = [...destinationsResult.data, ...pinnedResult.data]
+  const destinations: FilaDestino[] = [...destinationsResult.data, ...pinnedResult.data]
 
   // Destinos de otros trabajos que recibieron descargas de lotes de este trabajo.
   if (lots.length > 0) {
@@ -97,7 +107,7 @@ export async function fetchGroupActivity(
     }
   }
 
-  let loads: Load[] = []
+  let loads: FilaDescarga[] = []
   if (destinations.length > 0) {
     const { data, error } = await client
       .from('loads')
@@ -116,8 +126,8 @@ export async function fetchGroupActivity(
       [...loads.map((load) => load.lot_id), ...destinations.map((destination) => destination.lot_id)],
     ),
   ].filter((id) => !ownLotIds.has(id))
-  let foreignLots: Lot[] = []
-  let foreignFields: Field[] = []
+  let foreignLots: FilaLote[] = []
+  let foreignFields: FilaCampo[] = []
   if (foreignLotIds.length > 0) {
     const { data, error } = await client.from('lots').select('*').in('id', foreignLotIds)
     if (error) throw error
@@ -160,23 +170,21 @@ export async function fetchGroupActivity(
     )
   }
 
-  const workMembers: WorkMember[] = membersResult.data.map((member) => ({
-    userId: member.user_id,
-    role: member.role,
-    fullName: profileNames[member.user_id] ?? 'Integrante del grupo',
-  }))
+  const integrantes = membersResult.data.map((member) =>
+    aIntegrante(member, profileNames[member.user_id] ?? 'Integrante del grupo'),
+  )
 
   return {
-    destinations,
-    loads,
-    fields,
-    lots,
-    foreignLots,
-    foreignFields,
-    seasonId: seasonsResult.data[0]?.id ?? null,
-    audits,
-    workMembers,
-    profileNames,
+    destinos: destinations.map(aDestino),
+    descargas: loads.map(aDescarga),
+    campos: fields.map(aCampo),
+    lotes: lots.map(aLote),
+    lotesAjenos: foreignLots.map(aLote),
+    camposAjenos: foreignFields.map(aCampo),
+    campaniaId: seasonsResult.data[0]?.id ?? null,
+    integrantes,
+    bitacora: audits.map(aRegistroBitacora),
+    nombresPerfiles: profileNames,
   }
 }
 
@@ -235,11 +243,11 @@ export async function updateLot(client: Client, lotId: string, name: string) {
 export async function updateLotDetails(
   client: Client,
   lotId: string,
-  changes: { cereal?: string; hectares?: number | null },
+  changes: CambiosLote,
 ) {
   const { data, error } = await client
     .from('lots')
-    .update(changes)
+    .update(deCambiosLote(changes))
     .eq('id', lotId)
     .select('id')
     .maybeSingle()
@@ -264,7 +272,7 @@ export async function createDestination(
   groupId: string,
   userId: string,
   lotId: string,
-  destinationType: DestinationType,
+  destinationType: TipoDestino,
   name: string,
   capacityKg: number | null,
   openingHumidity: number | null,
@@ -324,11 +332,11 @@ export async function closeDestination(
 export async function updateDestination(
   client: Client,
   destinationId: string,
-  changes: DestinationChanges,
+  changes: CambiosDestino,
 ) {
   const { data, error } = await client
     .from('destinations')
-    .update(changes)
+    .update(deCambiosDestino(changes))
     .eq('id', destinationId)
     .select('id')
     .maybeSingle()
@@ -352,11 +360,11 @@ export async function updateLoad(
   client: Client,
   loadId: string,
   kg: number,
-  date: string,
+  date: Date,
 ) {
   const { data, error } = await client
     .from('loads')
-    .update({ kg, date })
+    .update({ kg, date: date.toISOString() })
     .eq('id', loadId)
     .select('id')
     .maybeSingle()
@@ -422,4 +430,3 @@ export async function softDeleteLoad(client: Client, loadId: string) {
   if (!data) throw new Error('No se encontró la descarga o ya fue eliminada.')
 }
 
-export type { ChangeAudit, Destination, Load, Lot }

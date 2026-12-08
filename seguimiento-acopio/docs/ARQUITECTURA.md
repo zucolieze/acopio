@@ -67,6 +67,42 @@ necesitar algo nuevo desde otra feature, se agrega al `index.ts`. El archivo
   son valores fijos): tablet desde `42rem` y PC desde `64rem`.
 - Sin selectores que apunten a clases de otro componente.
 
+## Tipos del dominio y mapeadores
+
+`model/` es la única capa que conoce la forma de las filas de la base
+(`shared/lib/database.types.ts`). Hacia arriba (hooks, componentes, `app/`)
+solo circulan **tipos del dominio**, definidos en el `types.ts` de cada feature:
+
+| Feature | Tipos |
+|---|---|
+| `groups` | `Miembro` (la persona en un trabajo, con su rol) |
+| `loads` | `Destino`, `Descarga`, `Lote`, `Campo`, `EtapaHumedad`, `IntegranteDelTrabajo`, `RegistroBitacora`, `ActividadDelTrabajo`, `CambiosDestino`, `CambiosLote` |
+| `shared/types/dominio.ts` | `RolIntegrante`, `TipoDestino`, `EstadoDestino` |
+
+Cómo está armado:
+
+- Los campos tienen los nombres del glosario en `camelCase` (`destino.capacidadKilos`,
+  `descarga.creadoEn`) y las fechas son `Date`. Los números ya vienen convertidos.
+- `features/loads/model/mapeadores.ts` convierte fila → dominio (`aDestino`,
+  `aDescarga`, `aLote`...) y dominio → fila (`deCambiosDestino`, `deCambiosLote`).
+  En `groups`, `fetchMemberships` hace la conversión.
+- Las funciones públicas de `model/` reciben y devuelven tipos del dominio. Por
+  ejemplo, `updateLoad` recibe una `Date` y es el modelo quien la guarda como
+  texto.
+- **Roles:** el dominio usa `carrero` y `observador`. `shared/lib/mapeoRoles.ts`
+  traduce desde y hacia `proveedor` y `cliente` mientras la base siga con esos
+  valores (hasta la Etapa 8).
+- **Bitácora:** los campos modificados (`cambios`) se traducen a los nombres del
+  dominio (`kg` pasa a `kilos`). Los valores se muestran tal como se guardaron.
+- Los hooks reciben el cliente con el tipo `ClienteSupabase` (`shared/lib/supabase.ts`)
+  y se lo pasan a `model/`.
+
+`npm.cmd run lint` falla si algo fuera de `features/*/model/` y `shared/lib/`
+importa `database.types`.
+
+Cuando la base cambie de nombres (Etapa 8), alcanza con actualizar los
+mapeadores: el resto del código no se entera.
+
 ## Componentes compartidos (`shared/ui/`)
 
 | Componente | Variantes y props |
@@ -136,7 +172,7 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 5 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 6 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
@@ -150,7 +186,6 @@ usan CSS Modules (`App.css` ya no existe). Todavía falta:
 - El alias `@/` apunta a `src/` (en `tsconfig.json` y `vite.config.ts`).
 - Los nombres están en inglés y los roles en la base y en el código son
   `proveedor` y `cliente`.
-- Los tipos de las filas de la base circulan por hooks y componentes.
 - Las pantallas se eligen por estado, sin rutas con URL propia.
 - Los datos del servidor se cargan con estado manual en los hooks.
 

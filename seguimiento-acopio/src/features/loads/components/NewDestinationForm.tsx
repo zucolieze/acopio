@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import { Boton } from '@/shared/ui/Boton'
 import { Panel } from '@/shared/ui/Panel'
-import type { DestinationType } from '@/shared/lib/database.types'
+import type { TipoDestino } from '@/shared/types/dominio'
 import { destinationLabels } from '../types'
 import { normalizePlate } from '@/shared/utils/plates'
 import {
@@ -15,7 +15,7 @@ import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './NewDestinationForm.module.css'
 
 type NewDestinationFormProps = {
-  destinationType: DestinationType
+  destinationType: TipoDestino
   destinationName: string
   truckCapacity: string
   openingHumidity: string
@@ -23,12 +23,12 @@ type NewDestinationFormProps = {
   loading: boolean
   canOpen: boolean
   lotLabel: string
-  onDestinationTypeChange: (type: DestinationType) => void
+  onDestinationTypeChange: (type: TipoDestino) => void
   onDestinationNameChange: (name: string) => void
   onTruckCapacityChange: (value: string) => void
   onOpeningHumidityChange: (value: string) => void
   onSubmit: (
-    type: DestinationType,
+    type: TipoDestino,
     name: string,
     capacity: string,
     humidity: string,
@@ -69,7 +69,7 @@ export function NewDestinationForm({
       </p>
       <FormularioApilado className={estilos.formulario} onSubmit={handleSubmit}>
         <div className={estilos.tipos} role="group" aria-label="Tipo de destino">
-          {(Object.keys(destinationLabels) as DestinationType[]).map((type) => (
+          {(Object.keys(destinationLabels) as TipoDestino[]).map((type) => (
             <button
               key={type}
               className={unirClases(estilos.tipo, destinationType === type && estilos.elegido)}

@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
 import { formatDate, formatKilos } from '@/shared/utils/format'
-import type { Destination, Load, Lot, LotChanges } from '../types'
+import type { Destino, Descarga, Lote, CambiosLote } from '../types'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './LotSummary.module.css'
 
 type LotSummaryProps = {
-  lots: Lot[]
-  destinations: Destination[]
-  loadsByDestination: Map<string, Load[]>
+  lots: Lote[]
+  destinations: Destino[]
+  loadsByDestination: Map<string, Descarga[]>
   canEditHectares: boolean
   busy: string
-  onUpdateLot: (lot: Lot, changes: LotChanges) => void
+  onUpdateLot: (lot: Lote, changes: CambiosLote) => void
   /** Campo (trabajo) al que pertenecen los lotes. */
   fieldName: string
   destinationNames: Map<string, string>
@@ -19,9 +19,9 @@ type LotSummaryProps = {
 }
 
 type LotRow = {
-  lot: Lot
+  lot: Lote
   destinations: number
-  loads: Load[]
+  loads: Descarga[]
   kilos: number
 }
 
@@ -43,19 +43,19 @@ export function LotSummary({
   )
   const rows: LotRow[] = lots
     .map((lot) => {
-      const lotLoads = loads.filter((load) => load.lot_id === lot.id)
-      const destinationIds = new Set(lotLoads.map((load) => load.destination_id))
+      const lotLoads = loads.filter((load) => load.loteId === lot.id)
+      const destinationIds = new Set(lotLoads.map((load) => load.destinoId))
       for (const destination of destinations) {
-        if (destination.lot_id === lot.id) destinationIds.add(destination.id)
+        if (destination.loteId === lot.id) destinationIds.add(destination.id)
       }
       return {
         lot,
         destinations: destinationIds.size,
         loads: lotLoads,
-        kilos: lotLoads.reduce((sum, load) => sum + load.kg, 0),
+        kilos: lotLoads.reduce((sum, load) => sum + load.kilos, 0),
       }
     })
-    .filter((row) => row.lot.deleted_at === null || row.loads.length > 0)
+    .filter((row) => row.lot.eliminadoEn === null || row.loads.length > 0)
 
   if (rows.length === 0) {
     return <TextoSuave chico>Todavía no hay lotes en este trabajo.</TextoSuave>
@@ -110,16 +110,16 @@ function LotSummaryItem({
 }) {
   const [editing, setEditing] = useState(false)
   const [hectares, setHectares] = useState(
-    row.lot.hectares === null ? '' : String(row.lot.hectares),
+    row.lot.hectareas === null ? '' : String(row.lot.hectareas),
   )
-  const kgPerHa = row.lot.hectares ? row.kilos / row.lot.hectares : null
+  const kgPerHa = row.lot.hectareas ? row.kilos / row.lot.hectareas : null
 
   return (
     <li className={estilos.item}>
       <div className={estilos.encabezado}>
         <span>
-          Lote: <strong>{row.lot.name}</strong>
-          {row.lot.deleted_at ? ' (eliminado)' : ''}
+          Lote: <strong>{row.lot.nombre}</strong>
+          {row.lot.eliminadoEn ? ' (eliminado)' : ''}
         </span>
         <span className={estilos.cereal}>{row.lot.cereal ?? 'Sin cereal'}</span>
       </div>
@@ -152,10 +152,10 @@ function LotSummaryItem({
             {row.loads.map((load) => (
               <li key={load.id}>
                 <span>
-                  {formatDate(load.date)} · {destinationNames.get(load.destination_id) ?? 'Destino'}
-                  {load.created_by ? ` · ${profileNames[load.created_by] ?? 'Sin nombre'}` : ''}
+                  {formatDate(load.fecha)} · {destinationNames.get(load.destinoId) ?? 'Destino'}
+                  {load.creadoPor ? ` · ${profileNames[load.creadoPor] ?? 'Sin nombre'}` : ''}
                 </span>
-                <strong>{formatKilos(load.kg)} kg</strong>
+                <strong>{formatKilos(load.kilos)} kg</strong>
               </li>
             ))}
           </ul>
@@ -167,11 +167,11 @@ function LotSummaryItem({
           type="button"
           disabled={busy}
           onClick={() => {
-            setHectares(row.lot.hectares === null ? '' : String(row.lot.hectares))
+            setHectares(row.lot.hectareas === null ? '' : String(row.lot.hectareas))
             setEditing(true)
           }}
         >
-          {row.lot.hectares ? `Hectáreas: ${row.lot.hectares} · Cambiar` : 'Cargar hectáreas'}
+          {row.lot.hectareas ? `Hectáreas: ${row.lot.hectareas} · Cambiar` : 'Cargar hectáreas'}
         </Boton>
       )}
       {canEditHectares && editing && (
@@ -180,7 +180,7 @@ function LotSummaryItem({
           onSubmit={(event) => {
             event.preventDefault()
             const value = hectares.trim() ? Number(hectares.replace(',', '.')) : null
-            onUpdateLot(row.lot, { hectares: value })
+            onUpdateLot(row.lot, { hectareas: value })
             setEditing(false)
           }}
         >

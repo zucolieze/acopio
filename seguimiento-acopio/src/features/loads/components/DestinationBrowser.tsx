@@ -1,23 +1,23 @@
 import { useState, type ReactNode } from 'react'
 import { Boton } from '@/shared/ui/Boton'
 import { destinationLabels } from '../types'
-import type { Destination, Lot } from '../types'
-import type { DestinationType } from '@/shared/lib/database.types'
+import type { Destino, Lote } from '../types'
+import type { TipoDestino } from '@/shared/types/dominio'
 import { ListaDestinos } from './ListaDestinos'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './DestinationBrowser.module.css'
 
 type DestinationBrowserProps = {
-  destinations: Destination[]
-  lots: Lot[]
+  destinations: Destino[]
+  lots: Lote[]
   /** Lotes de cada destino (un destino puede tener descargas de varios). */
-  lotIdsOf: (destination: Destination) => string[]
+  lotIdsOf: (destination: Destino) => string[]
   lotLabel: (lotId: string) => string
-  render: (destination: Destination) => ReactNode
+  render: (destination: Destino) => ReactNode
 }
 
 const PAGE_SIZE = 8
-const GROUPS: { type: DestinationType; label: string }[] = [
+const GROUPS: { type: TipoDestino; label: string }[] = [
   { type: 'camion', label: 'Camiones' },
   { type: 'silo', label: 'Silos' },
   { type: 'silobolsa', label: 'Silobolsas' },
@@ -34,7 +34,7 @@ export function DestinationBrowser({
 }: DestinationBrowserProps) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'todos' | 'activo' | 'cerrado'>('todos')
-  const [type, setType] = useState<DestinationType | 'todos'>('todos')
+  const [type, setType] = useState<TipoDestino | 'todos'>('todos')
   const [lotId, setLotId] = useState('todos')
   const [visible, setVisible] = useState<Record<string, number>>({})
 
@@ -45,15 +45,15 @@ export function DestinationBrowser({
   const filtered = destinations.filter(
     (destination) =>
       (!normalizedQuery ||
-        destination.name.toLowerCase().replace(/\s+/g, '').includes(normalizedQuery)) &&
-      (status === 'todos' || destination.status === status) &&
-      (type === 'todos' || destination.destination_type === type) &&
+        destination.nombre.toLowerCase().replace(/\s+/g, '').includes(normalizedQuery)) &&
+      (status === 'todos' || destination.estado === status) &&
+      (type === 'todos' || destination.tipo === type) &&
       (lotId === 'todos' || lotIdsOf(destination).includes(lotId)),
   )
 
   const groups = GROUPS.map((group) => ({
     ...group,
-    items: filtered.filter((destination) => destination.destination_type === group.type),
+    items: filtered.filter((destination) => destination.tipo === group.type),
   })).filter((group) => group.items.length > 0)
 
   function clearFilters() {
@@ -100,7 +100,7 @@ export function DestinationBrowser({
           <select value={lotId} onChange={(event) => setLotId(event.target.value)}>
             <option value="todos">Lotes</option>
             {lots
-              .filter((lot) => lot.deleted_at === null)
+              .filter((lot) => lot.eliminadoEn === null)
               .map((lot) => (
                 <option key={lot.id} value={lot.id}>
                   {lotLabel(lot.id)}

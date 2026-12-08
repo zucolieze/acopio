@@ -11,20 +11,20 @@ import { Sobretitulo } from '@/shared/ui/Sobretitulo'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import { unirClases } from '@/shared/utils/unirClases'
 import { modeLabels, type WorkMode } from '@/shared/types/app'
-import type { MemberRole } from '@/shared/lib/database.types'
-import { workLabel, type Membership, type WorkMenuAction } from '../types'
+import type { RolIntegrante } from '@/shared/types/dominio'
+import { workLabel, type Miembro, type WorkMenuAction } from '../types'
 import estilos from './WorkMenuPage.module.css'
 
-const roleLabels: Record<MemberRole, string> = {
-  cliente: 'Observador',
-  proveedor: 'Carrero',
+const roleLabels: Record<RolIntegrante, string> = {
+  observador: 'Observador',
+  carrero: 'Carrero',
   admin: 'Admin de prueba',
 }
 
 type WorkMenuPageProps = {
   mode: WorkMode | null
   action: WorkMenuAction
-  memberships: Membership[]
+  memberships: Miembro[]
   selectedGroupId: string
   groupName: string
   inviteCode: string
@@ -65,8 +65,8 @@ export function WorkMenuPage({
   onSignOut,
 }: WorkMenuPageProps) {
   const canCreateWork = mode !== 'observador'
-  const activeMemberships = memberships.filter((membership) => !membership.archived)
-  const archivedMemberships = memberships.filter((membership) => membership.archived)
+  const activeMemberships = memberships.filter((membership) => !membership.archivado)
+  const archivedMemberships = memberships.filter((membership) => membership.archivado)
   const [showArchived, setShowArchived] = useState(false)
 
   return (
@@ -143,15 +143,15 @@ export function WorkMenuPage({
               <select value={selectedGroupId} onChange={(event) => onSelectedGroupChange(event.target.value)}>
                 {activeMemberships.length === 0 && <option value="">No hay trabajos sin archivar</option>}
                 {activeMemberships.map((membership) => (
-                  <option key={membership.groupId} value={membership.groupId}>
-                    {workLabel(membership)} · {roleLabels[membership.role]}
+                  <option key={membership.trabajoId} value={membership.trabajoId}>
+                    {workLabel(membership)} · {roleLabels[membership.rol]}
                   </option>
                 ))}
               </select>
             </label>
             <Boton
               variante="primaria"
-              disabled={!activeMemberships.some((membership) => membership.groupId === selectedGroupId)}
+              disabled={!activeMemberships.some((membership) => membership.trabajoId === selectedGroupId)}
               onClick={onEnter}
             >
               Entrar al trabajo
@@ -179,13 +179,13 @@ export function WorkMenuPage({
                   <h2>Reactivar un trabajo</h2>
                   <ul>
                     {archivedMemberships.map((membership) => (
-                      <li key={membership.groupId}>
+                      <li key={membership.trabajoId}>
                         <span>{workLabel(membership)}</span>
                         <Boton
                           variante="secundaria" tamano="chico"
                           type="button"
                           disabled={busy}
-                          onClick={() => onUnarchive(membership.groupId)}
+                          onClick={() => onUnarchive(membership.trabajoId)}
                         >
                           Reactivar
                         </Boton>

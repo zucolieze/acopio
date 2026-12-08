@@ -5,7 +5,7 @@ import { Avisos } from '@/shared/ui/Aviso'
 import { Panel } from '@/shared/ui/Panel'
 import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
-import type { MemberRole } from '@/shared/lib/database.types'
+import type { RolIntegrante } from '@/shared/types/dominio'
 import {
   AuthPage,
   ModeSelectionPage,
@@ -29,9 +29,9 @@ type SavedNavigation = {
   activeGroupId: string
 }
 
-function roleForMode(mode: WorkMode, isDebugAdmin: boolean): MemberRole {
+function roleForMode(mode: WorkMode, isDebugAdmin: boolean): RolIntegrante {
   if (isDebugAdmin || mode === 'admin') return 'admin'
-  return mode === 'carrero' ? 'proveedor' : 'cliente'
+  return mode === 'carrero' ? 'carrero' : 'observador'
 }
 
 export default function AppController() {
@@ -52,17 +52,17 @@ export default function AppController() {
   const pinnedFromGroupKey = groups.memberships
     .filter(
       (membership) =>
-        !membership.archived &&
-        (membership.role === 'proveedor' ||
-          (membership.role === 'admin' && auth.isDebugAdmin)),
+        !membership.archivado &&
+        (membership.rol === 'carrero' ||
+          (membership.rol === 'admin' && auth.isDebugAdmin)),
     )
-    .map((membership) => membership.groupId)
+    .map((membership) => membership.trabajoId)
     .sort()
     .join(',')
   const groupNames = useMemo(
     () =>
       Object.fromEntries(
-        groups.memberships.map((membership) => [membership.groupId, membership.groupName]),
+        groups.memberships.map((membership) => [membership.trabajoId, membership.nombreTrabajo]),
       ),
     [groups.memberships],
   )
@@ -74,12 +74,12 @@ export default function AppController() {
     pinnedFromGroupKey,
   )
   const selectedMembership = groups.memberships.find(
-    (membership) => membership.groupId === activeGroupId,
+    (membership) => membership.trabajoId === activeGroupId,
   )
   const isAdminWork =
-    auth.isDebugAdmin && selectedMembership?.role === 'admin'
+    auth.isDebugAdmin && selectedMembership?.rol === 'admin'
   const isProvider =
-    (selectedMembership?.role === 'proveedor' && selectedMode !== 'observador') ||
+    (selectedMembership?.rol === 'carrero' && selectedMode !== 'observador') ||
     (isAdminWork && adminMode === 'carrero')
 
   // El botón "atrás" del celular vuelve a la vista anterior (pantalla y
@@ -186,16 +186,16 @@ export default function AppController() {
 
   useEffect(() => {
     if (groups.memberships.length === 0) return
-    const activeMemberships = groups.memberships.filter((membership) => !membership.archived)
+    const activeMemberships = groups.memberships.filter((membership) => !membership.archivado)
     setMenuGroupId((current) =>
-      activeMemberships.some((membership) => membership.groupId === current)
+      activeMemberships.some((membership) => membership.trabajoId === current)
         ? current
-        : (activeMemberships[0]?.groupId ?? ''),
+        : (activeMemberships[0]?.trabajoId ?? ''),
     )
     setActiveGroupId((current) =>
-      groups.memberships.some((membership) => membership.groupId === current)
+      groups.memberships.some((membership) => membership.trabajoId === current)
         ? current
-        : (groups.memberships[0]?.groupId ?? ''),
+        : (groups.memberships[0]?.trabajoId ?? ''),
     )
   }, [groups.memberships])
 
@@ -204,14 +204,14 @@ export default function AppController() {
     setSelectedMode(mode)
     setAdminMode(mode === 'carrero' ? 'carrero' : 'observador')
     setMenuAction(null)
-    setMenuGroupId(groups.memberships.find((membership) => !membership.archived)?.groupId ?? '')
+    setMenuGroupId(groups.memberships.find((membership) => !membership.archivado)?.trabajoId ?? '')
     setScreen('menu')
     setAppError('')
     setAppNotice('')
   }
 
   function handleEnterGroup() {
-    if (!groups.memberships.some((membership) => membership.groupId === menuGroupId)) {
+    if (!groups.memberships.some((membership) => membership.trabajoId === menuGroupId)) {
       setAppError('Elegí un trabajo en el que ya participás.')
       return
     }
@@ -265,7 +265,7 @@ export default function AppController() {
   ) {
     if (
       window.confirm(
-        `¿Cerrar ${destinationLabels[destination.destination_type]} ${destination.name}? Ya no se podrán cargar más kilos.`,
+        `¿Cerrar ${destinationLabels[destination.tipo]} ${destination.nombre}? Ya no se podrán cargar más kilos.`,
       )
     ) {
       void loads.close(destination, humidity)
@@ -275,7 +275,7 @@ export default function AppController() {
   function handleDeleteDestination(destination: Parameters<typeof loads.deleteDestination>[0]) {
     if (
       window.confirm(
-        `¿Eliminar ${destinationLabels[destination.destination_type]} ${destination.name}? El dato se ocultará del trabajo, pero quedará guardado.`,
+        `¿Eliminar ${destinationLabels[destination.tipo]} ${destination.nombre}? El dato se ocultará del trabajo, pero quedará guardado.`,
       )
     ) {
       void loads.deleteDestination(destination)
@@ -285,7 +285,7 @@ export default function AppController() {
   function handleDeleteLoad(load: Parameters<typeof loads.deleteLoad>[0]) {
     if (
       window.confirm(
-        `¿Eliminar la descarga de ${load.kg.toLocaleString('es-AR')} kg? La eliminación quedará auditada.`,
+        `¿Eliminar la descarga de ${load.kilos.toLocaleString('es-AR')} kg? La eliminación quedará auditada.`,
       )
     ) {
       void loads.deleteLoad(load)
@@ -293,7 +293,7 @@ export default function AppController() {
   }
 
   function handleDeleteLot(lot: Parameters<typeof loads.deleteLot>[0]) {
-    if (window.confirm(`¿Eliminar el lote ${lot.name}? Se conservarán sus destinos en el historial.`)) {
+    if (window.confirm(`¿Eliminar el lote ${lot.nombre}? Se conservarán sus destinos en el historial.`)) {
       void loads.deleteLot(lot)
     }
   }
@@ -302,12 +302,12 @@ export default function AppController() {
     if (!selectedMembership) return
     if (
       !window.confirm(
-        `¿Eliminar el trabajo ${selectedMembership.groupName}? Ya no aparecerá en el menú, pero se conservará el historial.`,
+        `¿Eliminar el trabajo ${selectedMembership.nombreTrabajo}? Ya no aparecerá en el menú, pero se conservará el historial.`,
       )
     ) {
       return
     }
-    const removed = await groups.remove(selectedMembership.groupId)
+    const removed = await groups.remove(selectedMembership.trabajoId)
     if (removed) {
       setScreen('menu')
       setActiveGroupId('')
@@ -319,12 +319,12 @@ export default function AppController() {
     if (!selectedMembership) return
     if (
       !window.confirm(
-        `¿Archivar el trabajo ${selectedMembership.groupName}? Deja de aparecer en la lista, pero lo podés recuperar desde "Entrar a un trabajo".`,
+        `¿Archivar el trabajo ${selectedMembership.nombreTrabajo}? Deja de aparecer en la lista, pero lo podés recuperar desde "Entrar a un trabajo".`,
       )
     ) {
       return
     }
-    const archived = await groups.archive(selectedMembership.groupId, true)
+    const archived = await groups.archive(selectedMembership.trabajoId, true)
     if (archived) {
       setScreen('menu')
       setActiveGroupId('')
@@ -335,7 +335,7 @@ export default function AppController() {
   async function handleCopyInviteCode() {
     if (!selectedMembership) return
     try {
-      await navigator.clipboard.writeText(selectedMembership.inviteCode)
+      await navigator.clipboard.writeText(selectedMembership.codigoInvitacion)
       loads.setNotice('Código copiado. Compartilo con quien necesite sumarse.')
       loads.setError('')
     } catch (copyError) {
@@ -559,7 +559,7 @@ export default function AppController() {
       onUpdateLot={(lot, changes) => void loads.updateLotDetails(lot, changes)}
       onDeleteLot={handleDeleteLot}
       onRenameGroup={(name) => {
-        if (selectedMembership) void groups.rename(selectedMembership.groupId, name)
+        if (selectedMembership) void groups.rename(selectedMembership.trabajoId, name)
       }}
       onDeleteGroup={() => void handleDeleteGroup()}
       onTabChange={(tab) => {
