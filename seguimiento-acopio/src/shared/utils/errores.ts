@@ -1,4 +1,4 @@
-export function messageFromError(error: unknown) {
+export function mensajeDeError(error: unknown) {
   if (error instanceof Error) return error.message
   // Los errores de la base (Supabase) llegan como objetos con "message".
   if (

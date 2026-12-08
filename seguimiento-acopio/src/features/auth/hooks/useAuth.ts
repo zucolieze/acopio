@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { messageFromError } from '@/shared/utils/errors'
+import { mensajeDeError } from '@/shared/utils/errores'
 import {
   authErrorMessage,
   clearAuthErrorFromUrl,
@@ -53,7 +53,7 @@ export function useAuth() {
         setNeedsName(profile.storedName === null)
       } catch (loadError) {
         loadedUserId.current = null
-        setError(messageFromError(loadError))
+        setError(mensajeDeError(loadError))
         throw loadError
       } finally {
         setAccountLoading(false)
@@ -268,7 +268,7 @@ export function useAuth() {
       setFullName(trimmed)
       setNeedsName(false)
     } catch (saveError) {
-      setError(messageFromError(saveError))
+      setError(mensajeDeError(saveError))
     } finally {
       setBusy('')
     }

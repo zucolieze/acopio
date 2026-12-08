@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
-import { formatDate, formatKilos } from '@/shared/utils/format'
+import { formatearFecha, formatearKilos } from '@/shared/utils/formato'
 import type { Descarga, IntegranteDelTrabajo } from '../types'
 import { FilaAcciones } from './FilaAcciones'
 import estilos from './LoadList.module.css'
@@ -96,11 +96,11 @@ function LoadRow({
   return (
     <li className={estilos.descarga}>
       <div className={estilos.detalle}>
-        <time dateTime={entry.fecha.toISOString()}>{formatDate(entry.fecha)}</time>
+        <time dateTime={entry.fecha.toISOString()}>{formatearFecha(entry.fecha)}</time>
         <span>Cargó {profileName}</span>
         {lotName && <span className={estilos.lote}>Lote: {lotName}</span>}
       </div>
-      <strong>{formatKilos(entry.kilos)} kg</strong>
+      <strong>{formatearKilos(entry.kilos)} kg</strong>
       {canChangeAuthor && !changingAuthor && (
         <Boton
           variante="enlace" className={estilos.cambiarResponsable}

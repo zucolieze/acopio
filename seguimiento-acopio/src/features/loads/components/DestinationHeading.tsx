@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { formatDate, formatKilos } from '@/shared/utils/format'
+import { formatearFecha, formatearKilos } from '@/shared/utils/formato'
 import { destinationLabels } from '../types'
 import type { Destino, Descarga } from '../types'
 import { EtiquetaEstado } from '@/shared/ui/EtiquetaEstado'
@@ -46,12 +46,12 @@ export function DestinationHeading({
           <TextoSuave className={estilos.cantidadDescargas}>
             {entries.length} {entries.length === 1 ? 'descarga' : 'descargas'}
             {closed && destination.cerradoEn
-              ? ` · Cerrado ${formatDate(destination.cerradoEn)}`
+              ? ` · Cerrado ${formatearFecha(destination.cerradoEn)}`
               : ''}
           </TextoSuave>
           )}
         </div>
-        <strong className={estilos.total}>{formatKilos(total)} kg</strong>
+        <strong className={estilos.total}>{formatearKilos(total)} kg</strong>
       </div>
     </div>
   )

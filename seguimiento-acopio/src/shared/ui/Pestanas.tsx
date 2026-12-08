@@ -3,7 +3,7 @@ import estilos from './Pestanas.module.css'
 
 type PropsPestanas<Id extends string> = {
   etiqueta: string
-  opciones: ReadonlyArray<{ id: Id; label: string }>
+  opciones: ReadonlyArray<{ id: Id; etiqueta: string }>
   activa: Id
   alElegir: (id: Id) => void
 }
@@ -24,7 +24,7 @@ export function Pestanas<Id extends string>({
           aria-current={activa === opcion.id ? 'page' : undefined}
           onClick={() => alElegir(opcion.id)}
         >
-          {opcion.label}
+          {opcion.etiqueta}
         </button>
       ))}
     </nav>

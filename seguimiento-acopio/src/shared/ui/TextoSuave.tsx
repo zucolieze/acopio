@@ -6,13 +6,13 @@ type PropsTextoSuave = {
   como?: 'p' | 'span'
   chico?: boolean
   className?: string
-  role?: 'status'
+  rol?: 'status'
   children: ReactNode
 }
 
-export function TextoSuave({ como: Elemento = 'p', chico, className, role, children }: PropsTextoSuave) {
+export function TextoSuave({ como: Elemento = 'p', chico, className, rol, children }: PropsTextoSuave) {
   return (
-    <Elemento role={role} className={unirClases(estilos.suave, chico && estilos.chico, className)}>
+    <Elemento role={rol} className={unirClases(estilos.suave, chico && estilos.chico, className)}>
       {children}
     </Elemento>
   )

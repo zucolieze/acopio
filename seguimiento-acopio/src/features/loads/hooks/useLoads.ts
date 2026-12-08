@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ClienteSupabase } from '@/shared/lib/supabase'
 import type { TipoDestino } from '@/shared/types/dominio'
-import { messageFromError } from '@/shared/utils/errors'
-import { HUMIDITY_ERROR, parseHumidity } from '@/shared/utils/humidity'
-import { readStored, writeStored } from '@/shared/utils/storage'
-import { isValidPlate, normalizePlate } from '@/shared/utils/plates'
+import { mensajeDeError } from '@/shared/utils/errores'
+import { ERROR_HUMEDAD, leerHumedad } from '@/shared/utils/humedad'
+import { leerGuardado, guardar } from '@/shared/utils/almacenamiento'
+import { esPatenteValida, normalizarPatente } from '@/shared/utils/patentes'
 import {
   addLoad as addLoadToRepository,
   closeDestination as closeDestinationInRepository,
   createDestination as createDestinationInRepository,
   createLot as createLotInRepository,
   fetchGroupActivity,
-  softDeleteDestination,
+  softDeleteDestination as softDeleteDestinationInRepository,
   restoreDestination as restoreDestinationInRepository,
   reopenDestination as reopenDestinationInRepository,
   setDestinationPinned as setDestinationPinnedInRepository,
-  softDeleteLoad,
-  softDeleteLot,
+  softDeleteLoad as softDeleteLoadInRepository,
+  softDeleteLot as softDeleteLotInRepository,
   updateDestination as updateDestinationInRepository,
   updateLoad as updateLoadInRepository,
   updateLoadAttribution,
@@ -65,7 +65,7 @@ export function useLoads(
   const setTab = useCallback(
     (next: Tab) => {
       setTabState(next)
-      if (groupId) writeStored(`tab:${groupId}`, next)
+      if (groupId) guardar(`tab:${groupId}`, next)
     },
     [groupId],
   )
@@ -95,7 +95,7 @@ export function useLoads(
       )
       setError('')
     } catch (refreshError) {
-      setError(messageFromError(refreshError))
+      setError(mensajeDeError(refreshError))
       throw refreshError
     }
   }, [client, groupId, pinnedFromGroupKey])
@@ -112,7 +112,7 @@ export function useLoads(
     setProfileNames({})
     setActiveFieldId('')
     setActiveLotId('')
-    setTabState(readStored<Tab>(`tab:${groupId}`) ?? 'activos')
+    setTabState(leerGuardado<Tab>(`tab:${groupId}`) ?? 'activos')
     setLoading(false)
     setError('')
     setNotice('')
@@ -142,7 +142,7 @@ export function useLoads(
       })
       .catch((loadError: unknown) => {
         if (mounted) {
-          setError(messageFromError(loadError))
+          setError(mensajeDeError(loadError))
           setLoading(false)
         }
       })
@@ -229,7 +229,7 @@ export function useLoads(
       setTab('nuevo')
       setNotice(`Lote “${name}” creado. Ahora abrí el primer destino.`)
     } catch (createError) {
-      setError(messageFromError(createError))
+      setError(mensajeDeError(createError))
     } finally {
       setBusy('')
     }
@@ -252,8 +252,8 @@ export function useLoads(
       humidity: string,
     ) => {
       if (!client || !userId || !groupId) return
-      const destinationLabel = type === 'camion' ? normalizePlate(name) : name.trim()
-      if (type === 'camion' && !isValidPlate(destinationLabel)) {
+      const destinationLabel = type === 'camion' ? normalizarPatente(name) : name.trim()
+      if (type === 'camion' && !esPatenteValida(destinationLabel)) {
         setError('La patente tiene que tener entre 4 y 10 letras o números, sin espacios.')
         return
       }
@@ -262,13 +262,13 @@ export function useLoads(
         return
       }
       const capacity = type === 'camion' ? Number(capacityKg.replace(',', '.')) : null
-      const initialHumidity = type === 'camion' ? null : parseHumidity(humidity)
+      const initialHumidity = type === 'camion' ? null : leerHumedad(humidity)
       if (type === 'camion' && (!Number.isFinite(capacity) || (capacity ?? 0) <= 0)) {
         setError('Ingresá un límite de kilos mayor a cero para el camión.')
         return
       }
       if (type !== 'camion' && initialHumidity === null) {
-        setError(HUMIDITY_ERROR)
+        setError(ERROR_HUMEDAD)
         return
       }
 
@@ -293,7 +293,7 @@ export function useLoads(
         setNotice('Destino abierto. Ya podés cargar kilos.')
         await refresh()
       } catch (createError) {
-        setError(messageFromError(createError))
+        setError(mensajeDeError(createError))
       } finally {
         setBusy('')
       }
@@ -316,7 +316,7 @@ export function useLoads(
         setNotice('Lote actualizado. El cambio quedó registrado.')
         await refresh()
       } catch (editError) {
-        setError(messageFromError(editError))
+        setError(mensajeDeError(editError))
       } finally {
         setBusy('')
       }
@@ -344,7 +344,7 @@ export function useLoads(
         setNotice('Lote actualizado. El cambio quedó registrado.')
         await refresh()
       } catch (editError) {
-        setError(messageFromError(editError))
+        setError(mensajeDeError(editError))
       } finally {
         setBusy('')
       }
@@ -366,7 +366,7 @@ export function useLoads(
       setBusy(lot.id)
       setError('')
       try {
-        await softDeleteLot(client, lot.id)
+        await softDeleteLotInRepository(client, lot.id)
         if (lot.id === activeLotId) {
           const replacement = lots.find(
             (item) => item.id !== lot.id && item.campoId === activeFieldId && item.eliminadoEn === null,
@@ -376,7 +376,7 @@ export function useLoads(
         setNotice('Lote eliminado del selector. El historial queda conservado.')
         await refresh()
       } catch (deleteError) {
-        setError(messageFromError(deleteError))
+        setError(mensajeDeError(deleteError))
       } finally {
         setBusy('')
       }
@@ -395,7 +395,7 @@ export function useLoads(
         setNotice('Responsable actualizado. El cambio quedó registrado.')
         await refresh()
       } catch (updateError) {
-        setError(messageFromError(updateError))
+        setError(mensajeDeError(updateError))
       } finally {
         setBusy('')
       }
@@ -432,7 +432,7 @@ export function useLoads(
         setNotice('Descarga guardada.')
         await refresh()
       } catch (addError) {
-        setError(messageFromError(addError))
+        setError(mensajeDeError(addError))
       } finally {
         setBusy('')
       }
@@ -444,9 +444,9 @@ export function useLoads(
     async (destination: Destino, rawHumidity: string) => {
       if (!client) return
       const humidity =
-        destination.tipo === 'camion' ? null : parseHumidity(rawHumidity)
+        destination.tipo === 'camion' ? null : leerHumedad(rawHumidity)
       if (destination.tipo !== 'camion' && humidity === null) {
-        setError(HUMIDITY_ERROR)
+        setError(ERROR_HUMEDAD)
         return
       }
       setBusy(destination.id)
@@ -456,7 +456,7 @@ export function useLoads(
         setNotice('Destino cerrado y guardado en el historial.')
         await refresh()
       } catch (closeError) {
-        setError(messageFromError(closeError))
+        setError(mensajeDeError(closeError))
       } finally {
         setBusy('')
       }
@@ -484,7 +484,7 @@ export function useLoads(
         setNotice('Descarga actualizada. El cambio quedó registrado en el historial.')
         await refresh()
       } catch (editError) {
-        setError(messageFromError(editError))
+        setError(mensajeDeError(editError))
       } finally {
         setBusy('')
       }
@@ -498,11 +498,11 @@ export function useLoads(
       setBusy(load.id)
       setError('')
       try {
-        await softDeleteLoad(client, load.id)
+        await softDeleteLoadInRepository(client, load.id)
         setNotice('Descarga eliminada del historial; el movimiento quedó guardado.')
         await refresh()
       } catch (deleteError) {
-        setError(messageFromError(deleteError))
+        setError(mensajeDeError(deleteError))
       } finally {
         setBusy('')
       }
@@ -523,7 +523,7 @@ export function useLoads(
         setNotice('Destino actualizado. Los cambios quedaron registrados.')
         await refresh()
       } catch (editError) {
-        setError(messageFromError(editError))
+        setError(mensajeDeError(editError))
       } finally {
         setBusy('')
       }
@@ -537,11 +537,11 @@ export function useLoads(
       setBusy(destination.id)
       setError('')
       try {
-        await softDeleteDestination(client, destination.id)
+        await softDeleteDestinationInRepository(client, destination.id)
         setNotice('Destino eliminado del trabajo; el movimiento quedó guardado.')
         await refresh()
       } catch (deleteError) {
-        setError(messageFromError(deleteError))
+        setError(mensajeDeError(deleteError))
       } finally {
         setBusy('')
       }
@@ -563,7 +563,7 @@ export function useLoads(
         )
         await refresh()
       } catch (pinError) {
-        setError(messageFromError(pinError))
+        setError(mensajeDeError(pinError))
       } finally {
         setBusy('')
       }
@@ -582,7 +582,7 @@ export function useLoads(
         setTab('activos')
         setNotice('Destino reactivado: ya aparece en Activos como un destino nuevo.')
       } catch (reopenError) {
-        setError(messageFromError(reopenError))
+        setError(mensajeDeError(reopenError))
       } finally {
         setBusy('')
       }
@@ -600,7 +600,7 @@ export function useLoads(
         setNotice('Destino restaurado.')
         await refresh()
       } catch (restoreError) {
-        setError(messageFromError(restoreError))
+        setError(mensajeDeError(restoreError))
       } finally {
         setBusy('')
       }

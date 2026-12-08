@@ -3,12 +3,12 @@ import { Boton } from '@/shared/ui/Boton'
 import { Panel } from '@/shared/ui/Panel'
 import type { TipoDestino } from '@/shared/types/dominio'
 import { destinationLabels } from '../types'
-import { normalizePlate } from '@/shared/utils/plates'
+import { normalizarPatente } from '@/shared/utils/patentes'
 import {
-  formatHumidityInput,
-  HUMIDITY_ERROR,
-  HUMIDITY_PATTERN,
-} from '@/shared/utils/humidity'
+  formatearEntradaHumedad,
+  ERROR_HUMEDAD,
+  PATRON_HUMEDAD,
+} from '@/shared/utils/humedad'
 import { unirClases } from '@/shared/utils/unirClases'
 import { FormularioApilado } from '@/shared/ui/FormularioApilado'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
@@ -94,7 +94,7 @@ export function NewDestinationForm({
             onChange={(event) =>
               onDestinationNameChange(
                 destinationType === 'camion'
-                  ? normalizePlate(event.target.value)
+                  ? normalizarPatente(event.target.value)
                   : event.target.value,
               )
             }
@@ -125,13 +125,13 @@ export function NewDestinationForm({
               autoComplete="off"
               inputMode="decimal"
               maxLength={4}
-              pattern={HUMIDITY_PATTERN}
+              pattern={PATRON_HUMEDAD}
               placeholder="Ej.: 14.5"
               required
-              title={HUMIDITY_ERROR}
+              title={ERROR_HUMEDAD}
               type="text"
               value={openingHumidity}
-              onChange={(event) => onOpeningHumidityChange(formatHumidityInput(event.target.value))}
+              onChange={(event) => onOpeningHumidityChange(formatearEntradaHumedad(event.target.value))}
             />
           </label>
         )}

@@ -4,14 +4,14 @@ import { Boton } from '@/shared/ui/Boton'
 import type { CambiosDestino, Destino, Lote } from '../types'
 import type { TipoDestino } from '@/shared/types/dominio'
 import { cerealOptions, destinationLabels } from '../types'
-import { isArgentinePlate, normalizePlate } from '@/shared/utils/plates'
+import { esPatenteArgentina, normalizarPatente } from '@/shared/utils/patentes'
 import {
-  formatHumidityInput,
-  humidityToInput,
-  HUMIDITY_ERROR,
-  HUMIDITY_PATTERN,
-  parseHumidity,
-} from '@/shared/utils/humidity'
+  formatearEntradaHumedad,
+  humedadAEntrada,
+  ERROR_HUMEDAD,
+  PATRON_HUMEDAD,
+  leerHumedad,
+} from '@/shared/utils/humedad'
 import { FilaAcciones } from './FilaAcciones'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './DestinationManagement.module.css'
@@ -44,13 +44,13 @@ export function DestinationManagement({
     destination.capacidadKilos === null ? '' : String(destination.capacidadKilos),
   )
   const [openingHumidity, setOpeningHumidity] = useState(
-    humidityToInput(destination.humedadInicial),
+    humedadAEntrada(destination.humedadInicial),
   )
   const [openingAt, setOpeningAt] = useState(
     destination.humedadInicialEn ? toLocalInputValue(destination.humedadInicialEn) : '',
   )
   const [closingHumidity, setClosingHumidity] = useState(
-    humidityToInput(destination.humedadCierre),
+    humedadAEntrada(destination.humedadCierre),
   )
   const [closingAt, setClosingAt] = useState(
     destination.humedadCierreEn ? toLocalInputValue(destination.humedadCierreEn) : '',
@@ -64,7 +64,7 @@ export function DestinationManagement({
     if (
       type === 'camion' &&
       name !== destination.nombre &&
-      !isArgentinePlate(name) &&
+      !esPatenteArgentina(name) &&
       !window.confirm(
         `La patente ${name} no tiene el formato argentino (ABC123 o AA123BB). ¿Es de otro país y la querés guardar así?`,
       )
@@ -77,11 +77,11 @@ export function DestinationManagement({
       nombre: name.trim(),
       capacidadKilos: type === 'camion' ? parseOptionalNumber(capacity) : null,
       humedadInicial:
-        type === 'camion' ? null : parseHumidity(openingHumidity),
+        type === 'camion' ? null : leerHumedad(openingHumidity),
       humedadInicialEn:
         type === 'camion' || !openingAt ? null : new Date(openingAt),
       humedadCierre:
-        type === 'camion' ? null : parseHumidity(closingHumidity),
+        type === 'camion' ? null : leerHumedad(closingHumidity),
       humedadCierreEn:
         type === 'camion' || !closingAt ? null : new Date(closingAt),
       cerradoEn: closedAt ? new Date(closedAt) : null,
@@ -125,7 +125,7 @@ export function DestinationManagement({
               onChange={(event) =>
                 setName(
                   type === 'camion'
-                    ? normalizePlate(event.target.value)
+                    ? normalizarPatente(event.target.value)
                     : event.target.value,
                 )
               }
@@ -174,7 +174,7 @@ export function DestinationManagement({
                 setType(nextType)
                 if (nextType === 'camion') {
                   setName((current) =>
-                    normalizePlate(current),
+                    normalizarPatente(current),
                   )
                 }
               }}
@@ -205,13 +205,13 @@ export function DestinationManagement({
                   autoComplete="off"
                   inputMode="decimal"
                   maxLength={4}
-                  pattern={HUMIDITY_PATTERN}
+                  pattern={PATRON_HUMEDAD}
                   placeholder="Ej.: 14.5"
                   required
-                  title={HUMIDITY_ERROR}
+                  title={ERROR_HUMEDAD}
                   type="text"
                   value={openingHumidity}
-                  onChange={(event) => setOpeningHumidity(formatHumidityInput(event.target.value))}
+                  onChange={(event) => setOpeningHumidity(formatearEntradaHumedad(event.target.value))}
                 />
               </label>
               <label>
@@ -231,13 +231,13 @@ export function DestinationManagement({
                       autoComplete="off"
                       inputMode="decimal"
                       maxLength={4}
-                      pattern={HUMIDITY_PATTERN}
+                      pattern={PATRON_HUMEDAD}
                       placeholder="Ej.: 13.2"
                       required
-                      title={HUMIDITY_ERROR}
+                      title={ERROR_HUMEDAD}
                       type="text"
                       value={closingHumidity}
-                      onChange={(event) => setClosingHumidity(formatHumidityInput(event.target.value))}
+                      onChange={(event) => setClosingHumidity(formatearEntradaHumedad(event.target.value))}
                     />
                   </label>
                   <label>

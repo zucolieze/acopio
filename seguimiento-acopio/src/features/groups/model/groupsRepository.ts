@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/shared/lib/database.types'
 import { aRol, aRolEnBase } from '@/shared/lib/mapeoRoles'
 import type { RolIntegrante } from '@/shared/types/dominio'
-import { formatPeriod } from '@/shared/utils/format'
+import { formatearPeriodo } from '@/shared/utils/formato'
 import type { Miembro } from '../types'
 
 type Client = SupabaseClient<Database>
@@ -33,7 +33,7 @@ export async function fetchMemberships(
       ? [{
           trabajoId: group.id,
           nombreTrabajo: group.name,
-          periodo: formatPeriod(group.created_at),
+          periodo: formatearPeriodo(group.created_at),
           codigoInvitacion: group.invite_code,
           rol: aRol(member.role),
           archivado: group.archived_at !== null,

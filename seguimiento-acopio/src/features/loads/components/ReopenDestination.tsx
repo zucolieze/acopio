@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
 import {
-  formatHumidityInput,
-  HUMIDITY_ERROR,
-  HUMIDITY_PATTERN,
-  parseHumidity,
-} from '@/shared/utils/humidity'
+  formatearEntradaHumedad,
+  ERROR_HUMEDAD,
+  PATRON_HUMEDAD,
+  leerHumedad,
+} from '@/shared/utils/humedad'
 import type { Destino } from '../types'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './ReopenDestination.module.css'
@@ -22,7 +22,7 @@ export function ReopenDestination({ destination, busy, onReopen }: ReopenDestina
   const [open, setOpen] = useState(false)
   const [humidity, setHumidity] = useState('')
   const needsHumidity = destination.tipo !== 'camion'
-  const parsed = parseHumidity(humidity)
+  const parsed = leerHumedad(humidity)
 
   if (!open) {
     return (
@@ -60,13 +60,13 @@ export function ReopenDestination({ destination, busy, onReopen }: ReopenDestina
             autoComplete="off"
             inputMode="decimal"
             maxLength={4}
-            pattern={HUMIDITY_PATTERN}
+            pattern={PATRON_HUMEDAD}
             placeholder="Ej.: 14.5"
             required
-            title={HUMIDITY_ERROR}
+            title={ERROR_HUMEDAD}
             type="text"
             value={humidity}
-            onChange={(event) => setHumidity(formatHumidityInput(event.target.value))}
+            onChange={(event) => setHumidity(formatearEntradaHumedad(event.target.value))}
           />
         </label>
       )}

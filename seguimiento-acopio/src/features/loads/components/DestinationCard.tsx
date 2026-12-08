@@ -3,14 +3,14 @@ import { Aviso } from '@/shared/ui/Aviso'
 import { Boton } from '@/shared/ui/Boton'
 import { DestinationHeading } from './DestinationHeading'
 import type { Destino, Descarga } from '../types'
-import { formatKilos } from '@/shared/utils/format'
+import { formatearKilos } from '@/shared/utils/formato'
 import {
-  formatHumidityInput,
-  HUMIDITY_ERROR,
-  HUMIDITY_PATTERN,
-  formatHumidity,
-  parseHumidity,
-} from '@/shared/utils/humidity'
+  formatearEntradaHumedad,
+  ERROR_HUMEDAD,
+  PATRON_HUMEDAD,
+  formatearHumedad,
+  leerHumedad,
+} from '@/shared/utils/humedad'
 import { TarjetaDestino } from './TarjetaDestino'
 import { unirClases } from '@/shared/utils/unirClases'
 import estilos from './DestinationCard.module.css'
@@ -146,19 +146,19 @@ export function DestinationCard({
               autoComplete="off"
               inputMode="decimal"
               maxLength={4}
-              pattern={HUMIDITY_PATTERN}
+              pattern={PATRON_HUMEDAD}
               placeholder="Ej.: 13.2"
               required
-              title={HUMIDITY_ERROR}
+              title={ERROR_HUMEDAD}
               type="text"
               value={closingHumidity}
-              onChange={(event) => onClosingHumidityChange(formatHumidityInput(event.target.value))}
+              onChange={(event) => onClosingHumidityChange(formatearEntradaHumedad(event.target.value))}
             />
           </label>
           <Boton
             variante="peligro"
             type="submit"
-            disabled={busy || parseHumidity(closingHumidity) === null}
+            disabled={busy || leerHumedad(closingHumidity) === null}
           >
             Cerrar silo con humedad
           </Boton>
@@ -220,14 +220,14 @@ export function CapacitySummary({
   const state = difference < 0 ? estilos.faltan : difference > 0 ? estilos.excedido : estilos.justo
   const label =
     difference < 0
-      ? `Faltan ${formatKilos(Math.abs(difference))} kg para el límite`
+      ? `Faltan ${formatearKilos(Math.abs(difference))} kg para el límite`
       : difference > 0
-        ? `Se pasó ${formatKilos(difference)} kg del límite`
+        ? `Se pasó ${formatearKilos(difference)} kg del límite`
         : 'Llegó justo al límite'
 
   return (
     <p className={unirClases(estilos.limite, state)}>
-      Límite: {formatKilos(destination.capacidadKilos)} kg · {label}
+      Límite: {formatearKilos(destination.capacidadKilos)} kg · {label}
     </p>
   )
 }
@@ -253,7 +253,7 @@ export function HumiditySummary({ destination }: { destination: Destino }) {
         <dd>
           {destination.humedadInicial === null
             ? 'Sin dato'
-            : formatHumidity(destination.humedadInicial)}
+            : formatearHumedad(destination.humedadInicial)}
           {destination.humedadInicialEn
             ? ` · ${new Date(destination.humedadInicialEn).toLocaleString('es-AR')}`
             : ''}
@@ -264,7 +264,7 @@ export function HumiditySummary({ destination }: { destination: Destino }) {
         <dd>
           {destination.humedadCierre === null
             ? 'Pendiente'
-            : formatHumidity(destination.humedadCierre)}
+            : formatearHumedad(destination.humedadCierre)}
           {destination.humedadCierreEn
             ? ` · ${new Date(destination.humedadCierreEn).toLocaleString('es-AR')}`
             : ''}
@@ -274,14 +274,14 @@ export function HumiditySummary({ destination }: { destination: Destino }) {
         <div key={index}>
           <dt>Etapa anterior {index + 1}</dt>
           <dd>
-            {session.inicial === null ? 'Sin dato' : formatHumidity(session.inicial)} →{' '}
-            {session.cierre === null ? 'Sin cierre' : formatHumidity(session.cierre)}
+            {session.inicial === null ? 'Sin dato' : formatearHumedad(session.inicial)} →{' '}
+            {session.cierre === null ? 'Sin cierre' : formatearHumedad(session.cierre)}
           </dd>
         </div>
       ))}
       <div>
         <dt>Promedio</dt>
-        <dd>{average === null ? 'Pendiente' : formatHumidity(average)}</dd>
+        <dd>{average === null ? 'Pendiente' : formatearHumedad(average)}</dd>
       </div>
     </dl>
   )

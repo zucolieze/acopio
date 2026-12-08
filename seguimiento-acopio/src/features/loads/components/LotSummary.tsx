@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
-import { formatDate, formatKilos } from '@/shared/utils/format'
+import { formatearFecha, formatearKilos } from '@/shared/utils/formato'
 import type { Destino, Descarga, Lote, CambiosLote } from '../types'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './LotSummary.module.css'
@@ -86,7 +86,7 @@ export function LotSummary({
       <p className={estilos.totales}>
         Total por cereal:{' '}
         {[...byCereal.entries()]
-          .map(([cereal, kilos]) => `${cereal} ${formatKilos(kilos)} kg`)
+          .map(([cereal, kilos]) => `${cereal} ${formatearKilos(kilos)} kg`)
           .join(' · ')}
       </p>
     </section>
@@ -126,7 +126,7 @@ function LotSummaryItem({
       <dl className={estilos.datos}>
         <div>
           <dt>Kilos</dt>
-          <dd>{formatKilos(row.kilos)} kg</dd>
+          <dd>{formatearKilos(row.kilos)} kg</dd>
         </div>
         <div>
           <dt>Destinos</dt>
@@ -141,7 +141,7 @@ function LotSummaryItem({
           <dd>
             {kgPerHa === null
               ? 'Faltan las hectáreas'
-              : `${formatKilos(kgPerHa)} kg/ha · ${(kgPerHa / 100).toFixed(1)} qq/ha`}
+              : `${formatearKilos(kgPerHa)} kg/ha · ${(kgPerHa / 100).toFixed(1)} qq/ha`}
           </dd>
         </div>
       </dl>
@@ -152,10 +152,10 @@ function LotSummaryItem({
             {row.loads.map((load) => (
               <li key={load.id}>
                 <span>
-                  {formatDate(load.fecha)} · {destinationNames.get(load.destinoId) ?? 'Destino'}
+                  {formatearFecha(load.fecha)} · {destinationNames.get(load.destinoId) ?? 'Destino'}
                   {load.creadoPor ? ` · ${profileNames[load.creadoPor] ?? 'Sin nombre'}` : ''}
                 </span>
-                <strong>{formatKilos(load.kilos)} kg</strong>
+                <strong>{formatearKilos(load.kilos)} kg</strong>
               </li>
             ))}
           </ul>

@@ -8,7 +8,7 @@ import { PieDePagina } from '@/shared/ui/PieDePagina'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import { unirClases } from '@/shared/utils/unirClases'
 import estilos from './ModeSelectionPage.module.css'
-import type { WorkMode } from '@/shared/types/app'
+import type { WorkMode } from '@/shared/types/aplicacion'
 
 type ModeSelectionPageProps = {
   welcomeName: string

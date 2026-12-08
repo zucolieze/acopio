@@ -16,10 +16,10 @@ import {
 import { useGroups, WorkMenuPage } from '@/features/groups'
 import { DashboardPage, destinationLabels, useLoads } from '@/features/loads'
 import type { Tab } from '@/features/loads'
-import type { AppScreen, WorkMode } from '@/shared/types/app'
-import { messageFromError } from '@/shared/utils/errors'
-import { clearStored, readStored, writeStored } from '@/shared/utils/storage'
-import { isArgentinePlate, isValidPlate, normalizePlate } from '@/shared/utils/plates'
+import type { AppScreen, WorkMode } from '@/shared/types/aplicacion'
+import { mensajeDeError } from '@/shared/utils/errores'
+import { borrarGuardados, leerGuardado, guardar } from '@/shared/utils/almacenamiento'
+import { esPatenteArgentina, esPatenteValida, normalizarPatente } from '@/shared/utils/patentes'
 
 type SavedNavigation = {
   userId: string
@@ -138,7 +138,7 @@ export default function AppController() {
   useEffect(() => {
     if (auth.session) {
       if (screen === 'login') {
-        const saved = readStored<SavedNavigation>('navegacion')
+        const saved = leerGuardado<SavedNavigation>('navegacion')
         const restore =
           saved?.userId === auth.session.user.id && saved.screen !== 'login'
             ? saved
@@ -175,7 +175,7 @@ export default function AppController() {
   useEffect(() => {
     const userId = auth.session?.user.id
     if (!userId || screen === 'login') return
-    writeStored('navegacion', {
+    guardar('navegacion', {
       userId,
       screen,
       selectedMode,
@@ -239,7 +239,7 @@ export default function AppController() {
     setActiveGroupId(groupId)
     setMenuAction(null)
     setScreen('trabajo')
-    writeStored(`tab:${groupId}`, 'nuevo')
+    guardar(`tab:${groupId}`, 'nuevo')
   }
 
   async function handleJoinGroup(event: FormEvent<HTMLFormElement>) {
@@ -339,13 +339,13 @@ export default function AppController() {
       loads.setNotice('Código copiado. Compartilo con quien necesite sumarse.')
       loads.setError('')
     } catch (copyError) {
-      loads.setError(messageFromError(copyError))
+      loads.setError(mensajeDeError(copyError))
     }
   }
 
   function handleSignOut() {
     clearNotices()
-    clearStored()
+    borrarGuardados()
     void auth.handleSignOut()
   }
 
@@ -573,11 +573,11 @@ export default function AppController() {
       onTruckCapacityChange={loads.setTruckCapacity}
       onOpeningHumidityChange={loads.setOpeningHumidity}
       onCreateDestination={(type, name, capacity, humidity) => {
-        const plate = normalizePlate(name)
+        const plate = normalizarPatente(name)
         if (
           type === 'camion' &&
-          isValidPlate(plate) &&
-          !isArgentinePlate(plate) &&
+          esPatenteValida(plate) &&
+          !esPatenteArgentina(plate) &&
           !window.confirm(
             `La patente ${plate} no tiene el formato argentino (ABC123 o AA123BB). ¿Es de otro país y la querés guardar así?`,
           )

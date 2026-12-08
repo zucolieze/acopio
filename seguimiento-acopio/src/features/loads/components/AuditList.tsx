@@ -1,5 +1,5 @@
-import { formatKilos } from '@/shared/utils/format'
-import { formatHumidity } from '@/shared/utils/humidity'
+import { formatearKilos } from '@/shared/utils/formato'
+import { formatearHumedad } from '@/shared/utils/humedad'
 import type { RegistroBitacora, Lote } from '../types'
 import estilos from './AuditList.module.css'
 
@@ -69,7 +69,7 @@ export function AuditList({
             {entry.diferenciaKilos !== null && entry.diferenciaKilos !== 0 && (
               <p className={estilos.diferencia}>
                 Diferencia: {entry.diferenciaKilos > 0 ? '+' : ''}
-                {formatKilos(entry.diferenciaKilos)} kg
+                {formatearKilos(entry.diferenciaKilos)} kg
               </p>
             )}
           </li>
@@ -109,8 +109,8 @@ function displayValue(
     const parsed = new Date(String(value))
     return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('es-AR')
   }
-  if (field === 'kilos' || field === 'capacidadKilos') return formatKilos(Number(value))
-  if (field.includes('humedad') && !field.endsWith('En')) return formatHumidity(Number(value))
+  if (field === 'kilos' || field === 'capacidadKilos') return formatearKilos(Number(value))
+  if (field.includes('humedad') && !field.endsWith('En')) return formatearHumedad(Number(value))
   if (field === 'tipo') {
     return value === 'camion' ? 'Camión' : value === 'silo' ? 'Silo' : 'Silobolsa'
   }

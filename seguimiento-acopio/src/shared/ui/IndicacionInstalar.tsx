@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { Boton } from './Boton'
 import estilos from './IndicacionInstalar.module.css'
 
-type InstallPromptEvent = Event & {
+type EventoInstalacion = Event & {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-function isInstalled() {
+function estaInstalada() {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -15,37 +15,37 @@ function isInstalled() {
 }
 
 export function IndicacionInstalar() {
-  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(isInstalled)
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+  const [eventoInstalacion, establecerEventoInstalacion] = useState<EventoInstalacion | null>(null)
+  const [instalada, establecerInstalada] = useState(estaInstalada)
+  const esIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
 
   useEffect(() => {
-    function onPrompt(event: Event) {
-      event.preventDefault()
-      setInstallEvent(event as InstallPromptEvent)
+    function alMostrarInstalacion(evento: Event) {
+      evento.preventDefault()
+      establecerEventoInstalacion(evento as EventoInstalacion)
     }
-    function onInstalled() {
-      setInstalled(true)
-      setInstallEvent(null)
+    function alInstalarse() {
+      establecerInstalada(true)
+      establecerEventoInstalacion(null)
     }
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    window.addEventListener('appinstalled', onInstalled)
+    window.addEventListener('beforeinstallprompt', alMostrarInstalacion)
+    window.addEventListener('appinstalled', alInstalarse)
     return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt)
-      window.removeEventListener('appinstalled', onInstalled)
+      window.removeEventListener('beforeinstallprompt', alMostrarInstalacion)
+      window.removeEventListener('appinstalled', alInstalarse)
     }
   }, [])
 
-  if (installed) return null
+  if (instalada) return null
 
-  if (installEvent) {
+  if (eventoInstalacion) {
     return (
       <Boton
         variante="silenciosa"
         type="button"
         onClick={() => {
-          void installEvent.prompt()
-          setInstallEvent(null)
+          void eventoInstalacion.prompt()
+          establecerEventoInstalacion(null)
         }}
       >
         Instalar Acopio en el celular
@@ -53,7 +53,7 @@ export function IndicacionInstalar() {
     )
   }
 
-  if (isIos) {
+  if (esIos) {
     return (
       <p className={estilos.indicacion}>
         Para tener Acopio en tu celular: tocá el botón <strong>Compartir</strong> de

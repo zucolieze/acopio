@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ClienteSupabase } from '@/shared/lib/supabase'
 import type { RolIntegrante } from '@/shared/types/dominio'
-import { messageFromError } from '@/shared/utils/errors'
+import { mensajeDeError } from '@/shared/utils/errores'
 import {
   createGroup as createGroupInRepository,
   fetchMemberships,
@@ -33,7 +33,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
       setError('')
       return nextMemberships
     } catch (loadError) {
-      setError(messageFromError(loadError))
+      setError(mensajeDeError(loadError))
       throw loadError
     } finally {
       setLoading(false)
@@ -72,7 +72,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
         setNotice('Trabajo creado. Ya podés compartir el código de invitación.')
         return groupId
       } catch (createError) {
-        setError(messageFromError(createError))
+        setError(mensajeDeError(createError))
         return null
       } finally {
         setBusy(false)
@@ -93,7 +93,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
         setNotice('Te sumaste al trabajo.')
         return groupId
       } catch (joinError) {
-        setError(messageFromError(joinError))
+        setError(mensajeDeError(joinError))
         return null
       } finally {
         setBusy(false)
@@ -114,7 +114,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
         setNotice('Trabajo actualizado. El cambio quedó registrado.')
         return true
       } catch (updateError) {
-        setError(messageFromError(updateError))
+        setError(mensajeDeError(updateError))
         return false
       } finally {
         setBusy(false)
@@ -135,7 +135,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
         setNotice('Trabajo eliminado del menú. El historial queda conservado.')
         return true
       } catch (deleteError) {
-        setError(messageFromError(deleteError))
+        setError(mensajeDeError(deleteError))
         return false
       } finally {
         setBusy(false)
@@ -156,7 +156,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
         setNotice(archived ? 'Trabajo archivado.' : 'Trabajo recuperado del archivo.')
         return true
       } catch (archiveError) {
-        setError(messageFromError(archiveError))
+        setError(mensajeDeError(archiveError))
         return false
       } finally {
         setBusy(false)

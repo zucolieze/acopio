@@ -5,7 +5,7 @@ import { Avisos } from '@/shared/ui/Aviso'
 import { EstadoVacio } from '@/shared/ui/EstadoVacio'
 import { Panel } from '@/shared/ui/Panel'
 import type { TipoDestino } from '@/shared/types/dominio'
-import { formatDate, formatKilos } from '@/shared/utils/format'
+import { formatearFecha, formatearKilos } from '@/shared/utils/formato'
 import { workLabel, type Miembro } from '@/features/groups'
 import type {
   RegistroBitacora,
@@ -120,17 +120,17 @@ type DashboardPageProps = {
 
 export function DashboardPage(props: DashboardPageProps) {
   const groupId = props.membership.trabajoId
-  const tabs: { id: Tab; label: string }[] = props.isProvider
+  const tabs: { id: Tab; etiqueta: string }[] = props.isProvider
     ? [
-        { id: 'activos', label: 'Activos' },
-        { id: 'nuevo', label: 'Nuevo' },
-        { id: 'historial', label: 'Historial' },
+        { id: 'activos', etiqueta: 'Activos' },
+        { id: 'nuevo', etiqueta: 'Nuevo' },
+        { id: 'historial', etiqueta: 'Historial' },
       ]
     : [
-        { id: 'activos', label: 'Activos' },
-        { id: 'historial', label: 'Destinos' },
-        { id: 'lotes', label: 'Lotes' },
-        { id: 'info', label: 'Info' },
+        { id: 'activos', etiqueta: 'Activos' },
+        { id: 'historial', etiqueta: 'Destinos' },
+        { id: 'lotes', etiqueta: 'Lotes' },
+        { id: 'info', etiqueta: 'Info' },
       ]
   const tab: Tab = tabs.some((item) => item.id === props.tab) ? props.tab : 'activos'
 
@@ -198,7 +198,7 @@ export function DashboardPage(props: DashboardPageProps) {
   // Mientras no haya ningún lote, crearlo es lo primero que se ve en "Nuevo".
   const firstLotFirst = !props.loading && availableLots.length === 0
   const structurePanel = props.loading ? (
-    <TextoSuave role="status">Cargando lotes…</TextoSuave>
+    <TextoSuave rol="status">Cargando lotes…</TextoSuave>
   ) : (
     <WorkStructureManagement
       lots={props.lots}
@@ -262,18 +262,18 @@ export function DashboardPage(props: DashboardPageProps) {
               <div>
                 <dt>Total</dt>
                 <dd>
-                  {formatKilos(total)} kg en {entries.length}{' '}
+                  {formatearKilos(total)} kg en {entries.length}{' '}
                   {entries.length === 1 ? 'descarga' : 'descargas'}
                 </dd>
               </div>
               <div>
                 <dt>Abierto</dt>
-                <dd>{formatDate(destination.creadoEn)}</dd>
+                <dd>{formatearFecha(destination.creadoEn)}</dd>
               </div>
               {destination.cerradoEn && (
                 <div>
                   <dt>Cerrado</dt>
-                  <dd>{formatDate(destination.cerradoEn)}</dd>
+                  <dd>{formatearFecha(destination.cerradoEn)}</dd>
                 </div>
               )}
               {!ownDestination && (
@@ -556,7 +556,7 @@ export function DashboardPage(props: DashboardPageProps) {
             <div className={estilos.resumen}>
               <div className={estilos.indicador}>
                 <span>Kilos de este campo</span>
-                <strong>{formatKilos(props.totalKilos)} kg</strong>
+                <strong>{formatearKilos(props.totalKilos)} kg</strong>
               </div>
               <div className={estilos.indicador}>
                 <span>Destinos activos</span>

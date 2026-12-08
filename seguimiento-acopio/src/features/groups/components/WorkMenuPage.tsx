@@ -10,7 +10,7 @@ import { PieDePagina } from '@/shared/ui/PieDePagina'
 import { Sobretitulo } from '@/shared/ui/Sobretitulo'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import { unirClases } from '@/shared/utils/unirClases'
-import { modeLabels, type WorkMode } from '@/shared/types/app'
+import { etiquetasModalidad, type WorkMode } from '@/shared/types/aplicacion'
 import type { RolIntegrante } from '@/shared/types/dominio'
 import { workLabel, type Miembro, type WorkMenuAction } from '../types'
 import estilos from './WorkMenuPage.module.css'
@@ -80,7 +80,7 @@ export function WorkMenuPage({
         </div>
       </EncabezadoSimple>
       <section className={estilos.contenido}>
-        <Sobretitulo>{mode ? modeLabels[mode] : 'Trabajo'}</Sobretitulo>
+        <Sobretitulo>{mode ? etiquetasModalidad[mode] : 'Trabajo'}</Sobretitulo>
         <h1>¿Qué querés hacer?</h1>
         <TextoSuave className={estilos.introduccion}>
           {mode === 'observador'

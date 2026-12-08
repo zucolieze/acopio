@@ -4,22 +4,22 @@ import type { Database } from './database.types'
 /** Cliente tipado; las features lo reciben y se lo pasan a `model/`. */
 export type ClienteSupabase = SupabaseClient<Database>
 
-let supabaseClient: ReturnType<typeof createClient<Database>> | undefined
+let clienteSupabase: ReturnType<typeof createClient<Database>> | undefined
 
-export function getSupabaseClient() {
-  if (supabaseClient) {
-    return supabaseClient
+export function obtenerClienteSupabase() {
+  if (clienteSupabase) {
+    return clienteSupabase
   }
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+  const urlSupabase = import.meta.env.VITE_SUPABASE_URL
+  const claveAnonimaSupabase = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!urlSupabase || !claveAnonimaSupabase) {
     throw new Error(
       'Faltan VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY. Configuralas en seguimiento-acopio/.env.local.',
     )
   }
 
-  supabaseClient = createClient<Database>(supabaseUrl, supabaseAnonKey)
-  return supabaseClient
+  clienteSupabase = createClient<Database>(urlSupabase, claveAnonimaSupabase)
+  return clienteSupabase
 }
