@@ -98,7 +98,7 @@ export type CambiosDestino = Partial<
   >
 >
 export type CambiosLote = { cereal?: string; hectareas?: number | null }
-export type Tab = 'activos' | 'nuevo' | 'historial' | 'lotes' | 'info'
+export type Pestana = 'activos' | 'nuevo' | 'historial' | 'lotes' | 'info'
 
 /** Todo lo que se muestra de un trabajo, ya convertido a tipos del dominio. */
 export type ActividadDelTrabajo = {
@@ -115,7 +115,7 @@ export type ActividadDelTrabajo = {
   nombresPerfiles: Record<string, string>
 }
 
-export const cerealOptions = [
+export const opcionesCereal = [
   'Soja',
   'Maíz',
   'Trigo',
@@ -125,7 +125,7 @@ export const cerealOptions = [
   'Otro',
 ]
 
-export const destinationLabels: Record<TipoDestino, string> = {
+export const etiquetasDestino: Record<TipoDestino, string> = {
   camion: 'Camión',
   silo: 'Silo',
   silobolsa: 'Silobolsa',

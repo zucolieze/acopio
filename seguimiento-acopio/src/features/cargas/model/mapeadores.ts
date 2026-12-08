@@ -10,7 +10,7 @@ import type {
   IntegranteDelTrabajo,
   Lote,
   RegistroBitacora,
-} from '../types'
+} from '../tipos'
 
 // Filas de la base: no salen de model/.
 type Tablas = Database['public']['Tables']

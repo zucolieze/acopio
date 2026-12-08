@@ -6,31 +6,31 @@ import {
   PATRON_HUMEDAD,
   leerHumedad,
 } from '@/shared/utils/humedad'
-import type { Destino } from '../types'
+import type { Destino } from '../tipos'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
-import estilos from './ReopenDestination.module.css'
+import estilos from './ReactivarDestino.module.css'
 
-type ReopenDestinationProps = {
-  destination: Destino
-  busy: boolean
-  onReopen: (destination: Destino, openingHumidity: number | null) => void
+type PropsReactivarDestino = {
+  destino: Destino
+  ocupado: boolean
+  alReactivar: (destino: Destino, humedadInicial: number | null) => void
 }
 
 // Reactivar un destino cerrado: vuelve a Activos como un destino nuevo. Los
 // silos y silobolsas piden una humedad inicial nueva; las anteriores se guardan.
-export function ReopenDestination({ destination, busy, onReopen }: ReopenDestinationProps) {
-  const [open, setOpen] = useState(false)
-  const [humidity, setHumidity] = useState('')
-  const needsHumidity = destination.tipo !== 'camion'
-  const parsed = leerHumedad(humidity)
+export function ReactivarDestino({ destino, ocupado, alReactivar }: PropsReactivarDestino) {
+  const [abierto, establecerAbierto] = useState(false)
+  const [humedad, establecerHumedad] = useState('')
+  const necesitaHumedad = destino.tipo !== 'camion'
+  const leido = leerHumedad(humedad)
 
-  if (!open) {
+  if (!abierto) {
     return (
       <Boton
         variante="secundaria" className={estilos.reactivar}
         type="button"
-        disabled={busy}
-        onClick={() => setOpen(true)}
+        disabled={ocupado}
+        onClick={() => establecerAbierto(true)}
       >
         Reactivar destino
       </Boton>
@@ -40,20 +40,20 @@ export function ReopenDestination({ destination, busy, onReopen }: ReopenDestina
   return (
     <form
       className={estilos.formulario}
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (needsHumidity && parsed === null) return
-        onReopen(destination, needsHumidity ? parsed : null)
-        setOpen(false)
-        setHumidity('')
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        if (necesitaHumedad && leido === null) return
+        alReactivar(destino, necesitaHumedad ? leido : null)
+        establecerAbierto(false)
+        establecerHumedad('')
       }}
     >
       <TextoSuave chico>
-        {needsHumidity
+        {necesitaHumedad
           ? 'El destino vuelve a Activos como uno nuevo. Cargá la humedad inicial de esta nueva etapa; las humedades anteriores se conservan para el promedio.'
           : 'El camión vuelve a Activos como un destino nuevo.'}
       </TextoSuave>
-      {needsHumidity && (
+      {necesitaHumedad && (
         <label>
           Humedad inicial nueva (%)
           <input
@@ -65,8 +65,8 @@ export function ReopenDestination({ destination, busy, onReopen }: ReopenDestina
             required
             title={ERROR_HUMEDAD}
             type="text"
-            value={humidity}
-            onChange={(event) => setHumidity(formatearEntradaHumedad(event.target.value))}
+            value={humedad}
+            onChange={(evento) => establecerHumedad(formatearEntradaHumedad(evento.target.value))}
           />
         </label>
       )}
@@ -74,11 +74,11 @@ export function ReopenDestination({ destination, busy, onReopen }: ReopenDestina
         <Boton
           variante="primaria"
           type="submit"
-          disabled={busy || (needsHumidity && parsed === null)}
+          disabled={ocupado || (necesitaHumedad && leido === null)}
         >
-          {busy ? 'Reactivando…' : 'Reactivar'}
+          {ocupado ? 'Reactivando…' : 'Reactivar'}
         </Boton>
-        <Boton variante="enlace" type="button" onClick={() => setOpen(false)}>
+        <Boton variante="enlace" type="button" onClick={() => establecerAbierto(false)}>
           Cancelar
         </Boton>
       </div>

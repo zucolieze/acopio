@@ -14,8 +14,8 @@ import {
   useAcceso,
 } from '@/features/acceso'
 import { useTrabajos, PaginaTrabajos } from '@/features/trabajos'
-import { DashboardPage, destinationLabels, useLoads } from '@/features/loads'
-import type { Tab } from '@/features/loads'
+import { PaginaTablero, etiquetasDestino, useCargas } from '@/features/cargas'
+import type { Pestana } from '@/features/cargas'
 import type { AppScreen, WorkMode } from '@/shared/types/aplicacion'
 import { mensajeDeError } from '@/shared/utils/errores'
 import { borrarGuardados, leerGuardado, guardar } from '@/shared/utils/almacenamiento'
@@ -67,7 +67,7 @@ export default function AppController() {
     [groups.miembros],
   )
 
-  const loads = useLoads(
+  const loads = useCargas(
     auth.cliente,
     screen === 'trabajo' ? activeGroupId : '',
     auth.sesion?.user.id,
@@ -85,9 +85,9 @@ export default function AppController() {
   // El botón "atrás" del celular vuelve a la vista anterior (pantalla y
   // pestaña) en lugar de cerrar la app.
   const navigatingBack = useRef(false)
-  const setTabRef = useRef(loads.setTab)
-  setTabRef.current = loads.setTab
-  const historyTab = screen === 'trabajo' ? loads.tab : null
+  const setTabRef = useRef(loads.establecerPestana)
+  setTabRef.current = loads.establecerPestana
+  const historyTab = screen === 'trabajo' ? loads.pestana : null
 
   useEffect(() => {
     if (screen === 'login') return
@@ -115,7 +115,7 @@ export default function AppController() {
         acopio?: boolean
         screen: AppScreen
         activeGroupId: string
-        tab: Tab | null
+        tab: Pestana | null
       } | null
       if (!state?.acopio || state.screen === 'login') return
       navigatingBack.current = true
@@ -132,7 +132,7 @@ export default function AppController() {
     setAppNotice('')
     auth.establecerAviso('')
     groups.establecerAviso('')
-    loads.setNotice('')
+    loads.establecerAviso('')
   }
 
   useEffect(() => {
@@ -161,7 +161,7 @@ export default function AppController() {
 
   const { establecerAviso: setAuthNotice } = auth
   const { establecerAviso: setGroupsNotice } = groups
-  const { setNotice: setLoadsNotice } = loads
+  const { establecerAviso: setLoadsNotice } = loads
   const sessionUserId = auth.sesion?.user.id
 
   useEffect(() => {
@@ -219,7 +219,7 @@ export default function AppController() {
     setActiveGroupId(menuGroupId)
     setScreen('trabajo')
     setMenuAction(null)
-    loads.setTab('activos')
+    loads.establecerPestana('activos')
     setAppError('')
     setAppNotice('')
   }
@@ -260,41 +260,41 @@ export default function AppController() {
   }
 
   function handleCloseDestination(
-    destination: Parameters<typeof loads.close>[0],
+    destination: Parameters<typeof loads.cerrar>[0],
     humidity: string,
   ) {
     if (
       window.confirm(
-        `¿Cerrar ${destinationLabels[destination.tipo]} ${destination.nombre}? Ya no se podrán cargar más kilos.`,
+        `¿Cerrar ${etiquetasDestino[destination.tipo]} ${destination.nombre}? Ya no se podrán cargar más kilos.`,
       )
     ) {
-      void loads.close(destination, humidity)
+      void loads.cerrar(destination, humidity)
     }
   }
 
-  function handleDeleteDestination(destination: Parameters<typeof loads.deleteDestination>[0]) {
+  function handleDeleteDestination(destination: Parameters<typeof loads.eliminarDestino>[0]) {
     if (
       window.confirm(
-        `¿Eliminar ${destinationLabels[destination.tipo]} ${destination.nombre}? El dato se ocultará del trabajo, pero quedará guardado.`,
+        `¿Eliminar ${etiquetasDestino[destination.tipo]} ${destination.nombre}? El dato se ocultará del trabajo, pero quedará guardado.`,
       )
     ) {
-      void loads.deleteDestination(destination)
+      void loads.eliminarDestino(destination)
     }
   }
 
-  function handleDeleteLoad(load: Parameters<typeof loads.deleteLoad>[0]) {
+  function handleDeleteLoad(load: Parameters<typeof loads.eliminarDescarga>[0]) {
     if (
       window.confirm(
         `¿Eliminar la descarga de ${load.kilos.toLocaleString('es-AR')} kg? La eliminación quedará auditada.`,
       )
     ) {
-      void loads.deleteLoad(load)
+      void loads.eliminarDescarga(load)
     }
   }
 
-  function handleDeleteLot(lot: Parameters<typeof loads.deleteLot>[0]) {
+  function handleDeleteLot(lot: Parameters<typeof loads.eliminarLote>[0]) {
     if (window.confirm(`¿Eliminar el lote ${lot.nombre}? Se conservarán sus destinos en el historial.`)) {
-      void loads.deleteLot(lot)
+      void loads.eliminarLote(lot)
     }
   }
 
@@ -336,7 +336,7 @@ export default function AppController() {
     if (!selectedMembership) return
     try {
       await navigator.clipboard.writeText(selectedMembership.codigoInvitacion)
-      loads.setNotice('Código copiado. Compartilo con quien necesite sumarse.')
+      loads.establecerAviso('Código copiado. Compartilo con quien necesite sumarse.')
       loads.setError('')
     } catch (copyError) {
       loads.setError(mensajeDeError(copyError))
@@ -440,7 +440,7 @@ export default function AppController() {
         esAdminDePrueba={auth.esAdminDePrueba}
         ocupado={auth.ocupado === 'signout'}
         error={auth.error || groups.error}
-        aviso={auth.aviso || groups.aviso || loads.notice}
+        aviso={auth.aviso || groups.aviso || loads.aviso}
         alElegirModalidad={handleChooseMode}
         alCerrarSesion={handleSignOut}
       />
@@ -458,7 +458,7 @@ export default function AppController() {
         codigoInvitacion={inviteCode}
         ocupado={groups.ocupado || auth.ocupado === 'signout'}
         error={appError || groups.error || auth.error}
-        aviso={appNotice || groups.aviso || auth.aviso || loads.notice}
+        aviso={appNotice || groups.aviso || auth.aviso || loads.aviso}
         alCambiarAccion={(action) => {
           clearNotices()
           setMenuAction(action)
@@ -489,90 +489,90 @@ export default function AppController() {
   }
 
   return (
-    <DashboardPage
-      membership={selectedMembership}
-      memberships={groups.miembros}
-      groupNames={groupNames}
-      lotsById={loads.lotsById}
-      fieldsById={loads.fieldsById}
-      onArchiveGroup={() => void handleArchiveGroup()}
-      onTogglePinned={(destination, pinned) => void loads.setPinned(destination, pinned)}
-      fullName={auth.nombreCompleto}
-      activeDestinations={loads.activeDestinations}
-      closedDestinations={loads.closedDestinations}
-      loadsByDestination={loads.loadsByDestination}
-      profileNames={loads.profileNames}
-      totalKilos={loads.totalKilos}
-      tab={loads.tab}
-      destinationType={loads.destinationType}
-      destinationName={loads.destinationName}
-      loadKilos={loads.loadKilos}
-      expandedHistory={loads.expandedHistory}
-      deletedDestinations={loads.deletedDestinations}
-      fields={loads.fields}
-      lots={loads.lots}
-      workMembers={loads.workMembers}
-      activeLotId={loads.activeLotId}
-      newLotName={loads.newLotName}
-      newLotCereal={loads.newLotCereal}
-      audits={loads.audits}
-      truckCapacity={loads.truckCapacity}
-      openingHumidity={loads.openingHumidity}
-      closingHumidity={loads.closingHumidity}
-      busy={
+    <PaginaTablero
+      miembro={selectedMembership}
+      miembros={groups.miembros}
+      nombresTrabajos={groupNames}
+      lotesPorId={loads.lotesPorId}
+      camposPorId={loads.camposPorId}
+      alArchivarTrabajo={() => void handleArchiveGroup()}
+      alAlternarFijado={(destination, pinned) => void loads.establecerFijado(destination, pinned)}
+      nombreCompleto={auth.nombreCompleto}
+      destinosActivos={loads.destinosActivos}
+      destinosCerrados={loads.destinosCerrados}
+      descargasPorDestino={loads.descargasPorDestino}
+      nombresPerfiles={loads.nombresPerfiles}
+      kilosTotales={loads.kilosTotales}
+      pestana={loads.pestana}
+      tipoDestino={loads.tipoDestino}
+      nombreDestino={loads.nombreDestino}
+      kilosDescarga={loads.kilosDescarga}
+      historialExpandido={loads.historialExpandido}
+      destinosEliminados={loads.destinosEliminados}
+      campos={loads.campos}
+      lotes={loads.lotes}
+      integrantesTrabajo={loads.integrantesTrabajo}
+      loteActivoId={loads.loteActivoId}
+      nombreLoteNuevo={loads.nombreLoteNuevo}
+      cerealLoteNuevo={loads.cerealLoteNuevo}
+      bitacora={loads.bitacora}
+      capacidadCamion={loads.capacidadCamion}
+      humedadInicial={loads.humedadInicial}
+      humedadCierre={loads.humedadCierre}
+      ocupado={
         groups.ocupado
           ? 'group'
-          : loads.busy || (auth.ocupado === 'signout' ? 'signout' : '')
+          : loads.ocupado || (auth.ocupado === 'signout' ? 'signout' : '')
       }
-      loading={loads.loading}
+      cargando={loads.cargando}
       error={loads.error || groups.error || auth.error}
-      notice={appNotice || loads.notice || groups.aviso || auth.aviso}
-      live={loads.live}
-      isProvider={Boolean(isProvider)}
-      adminMode={adminMode}
-      isDebugAdmin={auth.esAdminDePrueba}
-      onGroupChange={(groupId) => {
+      aviso={appNotice || loads.aviso || groups.aviso || auth.aviso}
+      enVivo={loads.enVivo}
+      esCarrero={Boolean(isProvider)}
+      modoAdmin={adminMode}
+      esAdminDePrueba={auth.esAdminDePrueba}
+      alCambiarTrabajo={(groupId) => {
         clearNotices()
         setActiveGroupId(groupId)
-        loads.setTab('activos')
+        loads.establecerPestana('activos')
       }}
-      onReturnToMenu={() => {
+      alVolverAlMenu={() => {
         clearNotices()
         setScreen('menu')
         setMenuAction(null)
         setAppError('')
         setAppNotice('')
       }}
-      onSignOut={handleSignOut}
-      onAdminModeToggle={() => {
+      alCerrarSesion={handleSignOut}
+      alAlternarModoAdmin={() => {
         clearNotices()
         setAdminMode((current) =>
           current === 'observador' ? 'carrero' : 'observador',
         )
       }}
-      onCopyInviteCode={() => void handleCopyInviteCode()}
-      onActiveLotChange={loads.selectLot}
-      onNewLotNameChange={loads.setNewLotName}
-      onNewLotCerealChange={loads.setNewLotCereal}
-      onCreateLot={() => void loads.createLot()}
-      onRenameLot={(lot, name) => void loads.editLot(lot, name)}
-      onUpdateLot={(lot, changes) => void loads.updateLotDetails(lot, changes)}
-      onDeleteLot={handleDeleteLot}
-      onRenameGroup={(name) => {
+      alCopiarCodigoInvitacion={() => void handleCopyInviteCode()}
+      alCambiarLoteActivo={loads.elegirLote}
+      alCambiarNombreLoteNuevo={loads.establecerNombreLoteNuevo}
+      alCambiarCerealLoteNuevo={loads.establecerCerealLoteNuevo}
+      alCrearLote={() => void loads.crearLote()}
+      alRenombrarLote={(lot, name) => void loads.editarLote(lot, name)}
+      alActualizarLote={(lot, changes) => void loads.actualizarDatosLote(lot, changes)}
+      alEliminarLote={handleDeleteLot}
+      alRenombrarTrabajo={(name) => {
         if (selectedMembership) void groups.renombrar(selectedMembership.trabajoId, name)
       }}
-      onDeleteGroup={() => void handleDeleteGroup()}
-      onTabChange={(tab) => {
+      alEliminarTrabajo={() => void handleDeleteGroup()}
+      alCambiarPestana={(tab) => {
         clearNotices()
-        loads.setTab(tab)
+        loads.establecerPestana(tab)
         loads.setError('')
-        loads.setNotice('')
+        loads.establecerAviso('')
       }}
-      onDestinationTypeChange={loads.setDestinationType}
-      onDestinationNameChange={loads.setDestinationName}
-      onTruckCapacityChange={loads.setTruckCapacity}
-      onOpeningHumidityChange={loads.setOpeningHumidity}
-      onCreateDestination={(type, name, capacity, humidity) => {
+      alCambiarTipoDestino={loads.establecerTipoDestino}
+      alCambiarNombreDestino={loads.establecerNombreDestino}
+      alCambiarCapacidadCamion={loads.establecerCapacidadCamion}
+      alCambiarHumedadInicial={loads.establecerHumedadInicial}
+      alCrearDestino={(type, name, capacity, humidity) => {
         const plate = normalizarPatente(name)
         if (
           type === 'camion' &&
@@ -584,30 +584,30 @@ export default function AppController() {
         ) {
           return
         }
-        void loads.create(type, name, capacity, humidity)
+        void loads.crear(type, name, capacity, humidity)
       }}
-      onKilosChange={(destinationId, value) =>
-        loads.setLoadKilos((values) => ({ ...values, [destinationId]: value }))
+      alCambiarKilos={(destinationId, value) =>
+        loads.establecerKilosDescarga((values) => ({ ...values, [destinationId]: value }))
       }
-      onAddLoad={(destinationId, kilos) => void loads.add(destinationId, kilos)}
-      onCloseDestination={handleCloseDestination}
-      onClosingHumidityChange={(destinationId, value) =>
-        loads.setClosingHumidity((values) => ({ ...values, [destinationId]: value }))
+      alAgregarDescarga={(destinationId, kilos) => void loads.agregar(destinationId, kilos)}
+      alCerrarDestino={handleCloseDestination}
+      alCambiarHumedadCierre={(destinationId, value) =>
+        loads.establecerHumedadCierre((values) => ({ ...values, [destinationId]: value }))
       }
-      onEditLoad={(load, kilos, date) => void loads.editLoad(load, kilos, date)}
-      onChangeLoadAuthor={(load, userId) =>
-        void loads.updateLoadOwner(load, userId)
+      alEditarDescarga={(load, kilos, date) => void loads.editarDescarga(load, kilos, date)}
+      alCambiarResponsableDescarga={(load, userId) =>
+        void loads.actualizarResponsableDescarga(load, userId)
       }
-      onDeleteLoad={handleDeleteLoad}
-      onEditDestination={(destination, changes) =>
-        void loads.editDestination(destination, changes)
+      alEliminarDescarga={handleDeleteLoad}
+      alEditarDestino={(destination, changes) =>
+        void loads.editarDestino(destination, changes)
       }
-      onDeleteDestination={handleDeleteDestination}
-      onRestoreDestination={(destination) => void loads.restoreDestination(destination)}
-      onReopenDestination={(destination, openingHumidity) =>
-        void loads.reopenDestination(destination, openingHumidity)
+      alEliminarDestino={handleDeleteDestination}
+      alRestaurarDestino={(destination) => void loads.restaurarDestino(destination)}
+      alReactivarDestino={(destination, openingHumidity) =>
+        void loads.reactivarDestino(destination, openingHumidity)
       }
-      onHistoryToggle={loads.setExpandedHistory}
+      alAlternarHistorial={loads.establecerHistorialExpandido}
     />
   )
 }

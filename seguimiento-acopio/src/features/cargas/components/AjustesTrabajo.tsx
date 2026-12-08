@@ -4,90 +4,90 @@ import type { Miembro } from '@/features/trabajos'
 import { unirClases } from '@/shared/utils/unirClases'
 import { FilaAcciones } from './FilaAcciones'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
-import estilos from './WorkSettings.module.css'
+import estilos from './AjustesTrabajo.module.css'
 
-type WorkSettingsProps = {
+type PropsAjustesTrabajo = {
   /** Limita el ancho del recuadro del código de invitación. */
   codigoAcotado?: boolean
-  membership: Miembro
-  busy: boolean
-  canEdit: boolean
-  hasActiveDestinations: boolean
-  onCopyInviteCode: () => void
-  onRename: (name: string) => void
-  onArchive: () => void
-  onDelete: () => void
+  miembro: Miembro
+  ocupado: boolean
+  puedeEditar: boolean
+  tieneDestinosActivos: boolean
+  alCopiarCodigoInvitacion: () => void
+  alRenombrar: (nombre: string) => void
+  alArchivar: () => void
+  alEliminar: () => void
 }
 
 // Código de invitación y acciones sobre el trabajo (editar, archivar, eliminar).
-export function WorkSettings({
+export function AjustesTrabajo({
   codigoAcotado,
-  membership,
-  busy,
-  canEdit,
-  hasActiveDestinations,
-  onCopyInviteCode,
-  onRename,
-  onArchive,
-  onDelete,
-}: WorkSettingsProps) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(membership.nombreTrabajo)
+  miembro,
+  ocupado,
+  puedeEditar,
+  tieneDestinosActivos,
+  alCopiarCodigoInvitacion,
+  alRenombrar,
+  alArchivar,
+  alEliminar,
+}: PropsAjustesTrabajo) {
+  const [editando, establecerEditando] = useState(false)
+  const [nombre, establecerNombre] = useState(miembro.nombreTrabajo)
 
   return (
     <>
       <div className={unirClases(estilos.codigo, codigoAcotado && estilos.codigoAcotado)}>
         <span>Código para invitar</span>
-        <strong>{membership.codigoInvitacion}</strong>
-        <Boton variante="enlace" type="button" onClick={onCopyInviteCode}>
+        <strong>{miembro.codigoInvitacion}</strong>
+        <Boton variante="enlace" type="button" onClick={alCopiarCodigoInvitacion}>
           Copiar código
         </Boton>
       </div>
       <section className={estilos.administracion}>
         <FilaAcciones>
-          {canEdit && (
+          {puedeEditar && (
             <Boton
               variante="enlace"
               type="button"
               onClick={() => {
-                setName(membership.nombreTrabajo)
-                setEditing((current) => !current)
+                establecerNombre(miembro.nombreTrabajo)
+                establecerEditando((actual) => !actual)
               }}
             >
-              {editing ? 'Cancelar edición' : 'Editar trabajo'}
+              {editando ? 'Cancelar edición' : 'Editar trabajo'}
             </Boton>
           )}
           <Boton
             variante="enlace"
             type="button"
-            disabled={busy || hasActiveDestinations}
-            onClick={onArchive}
+            disabled={ocupado || tieneDestinosActivos}
+            onClick={alArchivar}
           >
             Archivar trabajo
           </Boton>
-          {canEdit && (
+          {puedeEditar && (
             <Boton
               variante="enlacePeligro"
               type="button"
-              disabled={busy}
-              onClick={onDelete}
+              disabled={ocupado}
+              onClick={alEliminar}
             >
               Eliminar trabajo
             </Boton>
           )}
         </FilaAcciones>
-        {hasActiveDestinations && (
+        {tieneDestinosActivos && (
           <TextoSuave chico>
             Para archivar el trabajo primero cerrá o eliminá sus destinos activos.
           </TextoSuave>
         )}
-        {editing && (
+        {editando && (
           <form
             className={estilos.edicion}
-            onSubmit={(event) => {
-              event.preventDefault()
-              onRename(name)
-              setEditing(false)
+            onSubmit={(evento) => {
+              evento.preventDefault()
+              alRenombrar(nombre)
+              establecerEditando(false)
             }}
           >
             <label>
@@ -95,11 +95,11 @@ export function WorkSettings({
               <input
                 maxLength={100}
                 required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
+                value={nombre}
+                onChange={(evento) => establecerNombre(evento.target.value)}
               />
             </label>
-            <Boton variante="secundaria" type="submit" disabled={busy}>
+            <Boton variante="secundaria" type="submit" disabled={ocupado}>
               Guardar nombre
             </Boton>
           </form>
