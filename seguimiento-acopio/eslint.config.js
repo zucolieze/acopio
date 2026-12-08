@@ -31,6 +31,12 @@ const noSupabase = {
     'Solo features/*/model y shared/lib hablan con Supabase. Las vistas y los hooks reciben los datos o llaman a funciones de model/ (los tipos sí se pueden importar).',
 }
 
+const noTiposDeBase = {
+  group: ["@/shared/lib/database.types", "**/database.types"],
+  message:
+    "Las filas de la base no salen de features/*/model y shared/lib. Usá los tipos del dominio (features/<feature>/types.ts o shared/types).",
+}
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'supabase', 'public', 'src/shared/lib/database.types.ts'] },
   {
@@ -41,7 +47,7 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
-      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [soloIndexDeLaFeature, noSupabase] }],
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [soloIndexDeLaFeature, noSupabase, noTiposDeBase] }],
       'no-restricted-imports': 'off',
     },
   },
@@ -57,6 +63,7 @@ export default tseslint.config(
             { group: ['@/app', '@/app/**', '**/app/**'], message: 'shared/ no puede importar de app/.' },
             soloIndexDeLaFeature,
             noSupabase,
+            noTiposDeBase,
           ],
         },
       ],
@@ -90,6 +97,7 @@ export default tseslint.config(
             soloIndexDeLaFeature,
             entreFeatures,
             noSupabase,
+            noTiposDeBase,
           ],
         },
       ],
