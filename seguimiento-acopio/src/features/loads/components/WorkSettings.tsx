@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
-import type { Membership } from '@/features/groups'
+import type { Miembro } from '@/features/groups'
 import { unirClases } from '@/shared/utils/unirClases'
 import { FilaAcciones } from './FilaAcciones'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
@@ -9,7 +9,7 @@ import estilos from './WorkSettings.module.css'
 type WorkSettingsProps = {
   /** Limita el ancho del recuadro del código de invitación. */
   codigoAcotado?: boolean
-  membership: Membership
+  membership: Miembro
   busy: boolean
   canEdit: boolean
   hasActiveDestinations: boolean
@@ -32,13 +32,13 @@ export function WorkSettings({
   onDelete,
 }: WorkSettingsProps) {
   const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(membership.groupName)
+  const [name, setName] = useState(membership.nombreTrabajo)
 
   return (
     <>
       <div className={unirClases(estilos.codigo, codigoAcotado && estilos.codigoAcotado)}>
         <span>Código para invitar</span>
-        <strong>{membership.inviteCode}</strong>
+        <strong>{membership.codigoInvitacion}</strong>
         <Boton variante="enlace" type="button" onClick={onCopyInviteCode}>
           Copiar código
         </Boton>
@@ -50,7 +50,7 @@ export function WorkSettings({
               variante="enlace"
               type="button"
               onClick={() => {
-                setName(membership.groupName)
+                setName(membership.nombreTrabajo)
                 setEditing((current) => !current)
               }}
             >

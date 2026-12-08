@@ -1,21 +1,21 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
 import { formatDate, formatKilos } from '@/shared/utils/format'
-import type { Load, WorkMember } from '../types'
+import type { Descarga, IntegranteDelTrabajo } from '../types'
 import { FilaAcciones } from './FilaAcciones'
 import estilos from './LoadList.module.css'
 
 type LoadListProps = {
-  entries: Load[]
+  entries: Descarga[]
   profileNames: Record<string, string>
   lotNames?: Map<string, string>
   canEdit?: boolean
   canChangeAuthor?: boolean
-  workMembers?: WorkMember[]
+  workMembers?: IntegranteDelTrabajo[]
   busyId?: string
-  onEdit?: (load: Load, kilos: string, date: string) => void
-  onChangeAuthor?: (load: Load, userId: string | null) => void
-  onDelete?: (load: Load) => void
+  onEdit?: (load: Descarga, kilos: string, date: string) => void
+  onChangeAuthor?: (load: Descarga, userId: string | null) => void
+  onDelete?: (load: Descarga) => void
 }
 
 export function LoadList({
@@ -41,11 +41,11 @@ export function LoadList({
           key={entry.id}
           entry={entry}
           profileName={
-            entry.created_by
-              ? profileNames[entry.created_by] ?? 'Integrante del grupo'
+            entry.creadoPor
+              ? profileNames[entry.creadoPor] ?? 'Integrante del grupo'
               : 'Integrante del grupo'
           }
-          lotName={lotNames?.get(entry.lot_id)}
+          lotName={lotNames?.get(entry.loteId)}
           canEdit={canEdit}
           canChangeAuthor={canChangeAuthor}
           workMembers={workMembers}
@@ -71,12 +71,12 @@ function LoadRow({
   onChangeAuthor,
   onDelete,
 }: {
-  entry: Load
+  entry: Descarga
   profileName: string
   lotName?: string
   canEdit: boolean
   canChangeAuthor: boolean
-  workMembers: WorkMember[]
+  workMembers: IntegranteDelTrabajo[]
   busy: boolean
   onEdit?: LoadListProps['onEdit']
   onChangeAuthor?: LoadListProps['onChangeAuthor']
@@ -84,8 +84,8 @@ function LoadRow({
 }) {
   const [editing, setEditing] = useState(false)
   const [changingAuthor, setChangingAuthor] = useState(false)
-  const [kilos, setKilos] = useState(String(entry.kg))
-  const [date, setDate] = useState(toLocalInputValue(entry.date))
+  const [kilos, setKilos] = useState(String(entry.kilos))
+  const [date, setDate] = useState(toLocalInputValue(entry.fecha))
 
   function submitEdit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -96,11 +96,11 @@ function LoadRow({
   return (
     <li className={estilos.descarga}>
       <div className={estilos.detalle}>
-        <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+        <time dateTime={entry.fecha.toISOString()}>{formatDate(entry.fecha)}</time>
         <span>Cargó {profileName}</span>
         {lotName && <span className={estilos.lote}>Lote: {lotName}</span>}
       </div>
-      <strong>{formatKilos(entry.kg)} kg</strong>
+      <strong>{formatKilos(entry.kilos)} kg</strong>
       {canChangeAuthor && !changingAuthor && (
         <Boton
           variante="enlace" className={estilos.cambiarResponsable}
@@ -123,7 +123,7 @@ function LoadRow({
           </button>
           <select
             aria-label="Responsable de la descarga"
-            value={entry.created_by ?? ''}
+            value={entry.creadoPor ?? ''}
             disabled={busy}
             onChange={(event) => {
               onChangeAuthor?.(entry, event.target.value || null)
@@ -132,8 +132,8 @@ function LoadRow({
           >
             <option value="">Sin asignar</option>
             {workMembers.map((member) => (
-              <option key={member.userId} value={member.userId}>
-                {member.fullName} · {roleLabel(member.role)}
+              <option key={member.usuarioId} value={member.usuarioId}>
+                {member.nombreCompleto} · {roleLabel(member.rol)}
               </option>
             ))}
           </select>
@@ -146,8 +146,8 @@ function LoadRow({
             type="button"
             disabled={busy}
             onClick={() => {
-              setKilos(String(entry.kg))
-              setDate(toLocalInputValue(entry.date))
+              setKilos(String(entry.kilos))
+              setDate(toLocalInputValue(entry.fecha))
               setEditing((current) => !current)
             }}
           >
@@ -195,14 +195,13 @@ function LoadRow({
   )
 }
 
-function roleLabel(role: WorkMember['role']) {
-  if (role === 'proveedor') return 'Carrero'
-  if (role === 'cliente') return 'Observador'
+function roleLabel(role: IntegranteDelTrabajo['rol']) {
+  if (role === 'carrero') return 'Carrero'
+  if (role === 'observador') return 'Observador'
   return 'Admin'
 }
 
-function toLocalInputValue(value: string) {
-  const date = new Date(value)
+function toLocalInputValue(date: Date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
   return localDate.toISOString().slice(0, 16)
 }

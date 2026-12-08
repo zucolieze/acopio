@@ -4,11 +4,11 @@ export function formatKilos(value: number) {
   }).format(value)
 }
 
-export function formatDate(value: string) {
+export function formatDate(value: Date) {
   return new Intl.DateTimeFormat('es-AR', {
     dateStyle: 'short',
     timeStyle: 'short',
-  }).format(new Date(value))
+  }).format(value)
 }
 
 // Mes y año en que se creó un trabajo, por ejemplo "Noviembre 2026".

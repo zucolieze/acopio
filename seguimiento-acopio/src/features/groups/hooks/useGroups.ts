@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, MemberRole } from '@/shared/lib/database.types'
+import type { ClienteSupabase } from '@/shared/lib/supabase'
+import type { RolIntegrante } from '@/shared/types/dominio'
 import { messageFromError } from '@/shared/utils/errors'
 import {
   createGroup as createGroupInRepository,
@@ -10,12 +10,12 @@ import {
   softDeleteGroup as softDeleteGroupInRepository,
   updateGroup as updateGroupInRepository,
 } from '../model/groupsRepository'
-import type { Membership } from '../types'
+import type { Miembro } from '../types'
 
-type Client = SupabaseClient<Database>
+type Client = ClienteSupabase
 
 export function useGroups(client: Client | null, userId: string | undefined) {
-  const [memberships, setMemberships] = useState<Membership[]>([])
+  const [memberships, setMemberships] = useState<Miembro[]>([])
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -61,7 +61,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
   }, [client, refresh, userId])
 
   const create = useCallback(
-    async (name: string, role: MemberRole) => {
+    async (name: string, role: RolIntegrante) => {
       if (!client) throw new Error('No se pudo conectar con la base de datos.')
       setBusy(true)
       setError('')
@@ -82,7 +82,7 @@ export function useGroups(client: Client | null, userId: string | undefined) {
   )
 
   const join = useCallback(
-    async (inviteCode: string, role: MemberRole) => {
+    async (inviteCode: string, role: RolIntegrante) => {
       if (!client) throw new Error('No se pudo conectar con la base de datos.')
       setBusy(true)
       setError('')

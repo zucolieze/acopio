@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, DestinationType } from '@/shared/lib/database.types'
+import type { ClienteSupabase } from '@/shared/lib/supabase'
+import type { TipoDestino } from '@/shared/types/dominio'
 import { messageFromError } from '@/shared/utils/errors'
 import { HUMIDITY_ERROR, parseHumidity } from '@/shared/utils/humidity'
 import { readStored, writeStored } from '@/shared/utils/storage'
@@ -23,9 +23,9 @@ import {
   updateLot as updateLotInRepository,
   updateLotDetails as updateLotDetailsInRepository,
 } from '../model/loadsRepository'
-import type { Destination, Field, Load, Lot, LotChanges, Tab, WorkMember } from '../types'
+import type { Destino, Campo, Descarga, Lote, CambiosLote, Tab, IntegranteDelTrabajo } from '../types'
 
-type Client = SupabaseClient<Database>
+type Client = ClienteSupabase
 
 export function useLoads(
   client: Client | null,
@@ -34,14 +34,14 @@ export function useLoads(
   /** Trabajos (separados por coma) donde la persona es carrero: de ahí se traen los destinos fijados. */
   pinnedFromGroupKey = '',
 ) {
-  const [destinations, setDestinations] = useState<Destination[]>([])
-  const [loads, setLoads] = useState<Load[]>([])
-  const [fields, setFields] = useState<Field[]>([])
-  const [lots, setLots] = useState<Lot[]>([])
-  const [foreignLots, setForeignLots] = useState<Lot[]>([])
-  const [foreignFields, setForeignFields] = useState<Field[]>([])
-  const [workMembers, setWorkMembers] = useState<WorkMember[]>([])
-  const [audits, setAudits] = useState<Awaited<ReturnType<typeof fetchGroupActivity>>['audits']>([])
+  const [destinations, setDestinations] = useState<Destino[]>([])
+  const [loads, setLoads] = useState<Descarga[]>([])
+  const [fields, setFields] = useState<Campo[]>([])
+  const [lots, setLots] = useState<Lote[]>([])
+  const [foreignLots, setForeignLots] = useState<Lote[]>([])
+  const [foreignFields, setForeignFields] = useState<Campo[]>([])
+  const [workMembers, setWorkMembers] = useState<IntegranteDelTrabajo[]>([])
+  const [audits, setAudits] = useState<Awaited<ReturnType<typeof fetchGroupActivity>>['bitacora']>([])
   const [profileNames, setProfileNames] = useState<Record<string, string>>({})
   const [activeLotId, setActiveLotId] = useState('')
   const [activeFieldId, setActiveFieldId] = useState('')
@@ -49,7 +49,7 @@ export function useLoads(
   const [newLotCereal, setNewLotCereal] = useState('')
   const [tab, setTabState] = useState<Tab>('activos')
   const [destinationType, setDestinationType] =
-    useState<DestinationType>('camion')
+    useState<TipoDestino>('camion')
   const [destinationName, setDestinationName] = useState('')
   const [truckCapacity, setTruckCapacity] = useState('')
   const [openingHumidity, setOpeningHumidity] = useState('')
@@ -74,24 +74,24 @@ export function useLoads(
     if (!client || !groupId) return
     try {
       const activity = await fetchGroupActivity(client, groupId, pinnedFromGroupKey ? pinnedFromGroupKey.split(',') : [])
-      setDestinations(activity.destinations)
-      setLoads(activity.loads)
-      setFields(activity.fields)
-      setLots(activity.lots)
-      setForeignLots(activity.foreignLots)
-      setForeignFields(activity.foreignFields)
-      setWorkMembers(activity.workMembers)
-      setAudits(activity.audits)
-      setProfileNames(activity.profileNames)
+      setDestinations(activity.destinos)
+      setLoads(activity.descargas)
+      setFields(activity.campos)
+      setLots(activity.lotes)
+      setForeignLots(activity.lotesAjenos)
+      setForeignFields(activity.camposAjenos)
+      setWorkMembers(activity.integrantes)
+      setAudits(activity.bitacora)
+      setProfileNames(activity.nombresPerfiles)
       setActiveFieldId((current) =>
-        activity.fields.some((field) => field.id === current)
+        activity.campos.some((field) => field.id === current)
           ? current
-          : (activity.fields[0]?.id ?? ''),
+          : (activity.campos[0]?.id ?? ''),
       )
       setActiveLotId((current) =>
-        activity.lots.some((lot) => lot.id === current && lot.deleted_at === null)
+        activity.lotes.some((lot) => lot.id === current && lot.eliminadoEn === null)
           ? current
-          : (activity.lots.find((lot) => lot.deleted_at === null)?.id ?? ''),
+          : (activity.lotes.find((lot) => lot.eliminadoEn === null)?.id ?? ''),
       )
       setError('')
     } catch (refreshError) {
@@ -123,18 +123,18 @@ export function useLoads(
     void fetchGroupActivity(client, groupId, pinnedFromGroupKey ? pinnedFromGroupKey.split(',') : [])
       .then((activity) => {
         if (!mounted) return
-        setDestinations(activity.destinations)
-        setLoads(activity.loads)
-        setFields(activity.fields)
-        setLots(activity.lots)
-        setForeignLots(activity.foreignLots)
-        setForeignFields(activity.foreignFields)
-        setWorkMembers(activity.workMembers)
-        setAudits(activity.audits)
-        setProfileNames(activity.profileNames)
-        const firstField = activity.fields[0]
-        const firstLot = activity.lots.find(
-          (lot) => lot.deleted_at === null && lot.field_id === firstField?.id,
+        setDestinations(activity.destinos)
+        setLoads(activity.descargas)
+        setFields(activity.campos)
+        setLots(activity.lotes)
+        setForeignLots(activity.lotesAjenos)
+        setForeignFields(activity.camposAjenos)
+        setWorkMembers(activity.integrantes)
+        setAudits(activity.bitacora)
+        setProfileNames(activity.nombresPerfiles)
+        const firstField = activity.campos[0]
+        const firstLot = activity.lotes.find(
+          (lot) => lot.eliminadoEn === null && lot.campoId === firstField?.id,
         )
         setActiveFieldId(firstField?.id ?? '')
         setActiveLotId(firstLot?.id ?? '')
@@ -238,7 +238,7 @@ export function useLoads(
   const selectLot = useCallback(
     (lotId: string) => {
       const lot = lots.find((item) => item.id === lotId)
-      if (lot) setActiveFieldId(lot.field_id)
+      if (lot) setActiveFieldId(lot.campoId)
       setActiveLotId(lotId)
     },
     [lots],
@@ -246,7 +246,7 @@ export function useLoads(
 
   const create = useCallback(
     async (
-      type: DestinationType,
+      type: TipoDestino,
       name: string,
       capacityKg: string,
       humidity: string,
@@ -302,7 +302,7 @@ export function useLoads(
   )
 
   const editLot = useCallback(
-    async (lot: Lot, name: string) => {
+    async (lot: Lote, name: string) => {
       if (!client) return
       const trimmedName = name.trim()
       if (!trimmedName) {
@@ -325,16 +325,16 @@ export function useLoads(
   )
 
   const updateLotDetails = useCallback(
-    async (lot: Lot, changes: LotChanges) => {
+    async (lot: Lote, changes: CambiosLote) => {
       if (!client) return
-      const pending: LotChanges = {}
+      const pending: CambiosLote = {}
       if (changes.cereal && changes.cereal !== lot.cereal) pending.cereal = changes.cereal
-      if (changes.hectares !== undefined && changes.hectares !== lot.hectares) {
-        if (changes.hectares !== null && !(changes.hectares > 0)) {
+      if (changes.hectareas !== undefined && changes.hectareas !== lot.hectareas) {
+        if (changes.hectareas !== null && !(changes.hectareas > 0)) {
           setError('Las hectáreas tienen que ser un número mayor a cero.')
           return
         }
-        pending.hectares = changes.hectares
+        pending.hectareas = changes.hectareas
       }
       if (Object.keys(pending).length === 0) return
       setBusy(lot.id)
@@ -353,11 +353,11 @@ export function useLoads(
   )
 
   const deleteLot = useCallback(
-    async (lot: Lot) => {
+    async (lot: Lote) => {
       if (!client) return
       if (
         lots.filter(
-          (item) => item.field_id === lot.field_id && item.deleted_at === null,
+          (item) => item.campoId === lot.campoId && item.eliminadoEn === null,
         ).length <= 1
       ) {
         setError('El campo debe conservar al menos un lote activo.')
@@ -369,7 +369,7 @@ export function useLoads(
         await softDeleteLot(client, lot.id)
         if (lot.id === activeLotId) {
           const replacement = lots.find(
-            (item) => item.id !== lot.id && item.field_id === activeFieldId && item.deleted_at === null,
+            (item) => item.id !== lot.id && item.campoId === activeFieldId && item.eliminadoEn === null,
           )
           setActiveLotId(replacement?.id ?? '')
         }
@@ -385,9 +385,9 @@ export function useLoads(
   )
 
   const updateLoadOwner = useCallback(
-    async (load: Load, ownerId: string | null) => {
+    async (load: Descarga, ownerId: string | null) => {
       if (!client) return
-      if (load.created_by === ownerId) return
+      if (load.creadoPor === ownerId) return
       setBusy(load.id)
       setError('')
       try {
@@ -412,7 +412,7 @@ export function useLoads(
       }
       const destination = destinations.find((item) => item.id === destinationId)
       const allLots = [...lots, ...foreignLots]
-      const destinationCereal = allLots.find((lot) => lot.id === destination?.lot_id)?.cereal ?? null
+      const destinationCereal = allLots.find((lot) => lot.id === destination?.loteId)?.cereal ?? null
       const loadCereal = allLots.find((lot) => lot.id === activeLotId)?.cereal ?? null
       if (destination && destinationCereal !== loadCereal) {
         setError('No se pueden mezclar cereales en un mismo destino. Elegí arriba un lote del mismo cereal.')
@@ -441,11 +441,11 @@ export function useLoads(
   )
 
   const close = useCallback(
-    async (destination: Destination, rawHumidity: string) => {
+    async (destination: Destino, rawHumidity: string) => {
       if (!client) return
       const humidity =
-        destination.destination_type === 'camion' ? null : parseHumidity(rawHumidity)
-      if (destination.destination_type !== 'camion' && humidity === null) {
+        destination.tipo === 'camion' ? null : parseHumidity(rawHumidity)
+      if (destination.tipo !== 'camion' && humidity === null) {
         setError(HUMIDITY_ERROR)
         return
       }
@@ -465,7 +465,7 @@ export function useLoads(
   )
 
   const editLoad = useCallback(
-    async (load: Load, kilos: string, date: string) => {
+    async (load: Descarga, kilos: string, date: string) => {
       if (!client) return
       const kg = Number(kilos.replace(',', '.'))
       const parsedDate = new Date(date)
@@ -480,7 +480,7 @@ export function useLoads(
       setBusy(load.id)
       setError('')
       try {
-        await updateLoadInRepository(client, load.id, kg, parsedDate.toISOString())
+        await updateLoadInRepository(client, load.id, kg, parsedDate)
         setNotice('Descarga actualizada. El cambio quedó registrado en el historial.')
         await refresh()
       } catch (editError) {
@@ -493,7 +493,7 @@ export function useLoads(
   )
 
   const deleteLoad = useCallback(
-    async (load: Load) => {
+    async (load: Descarga) => {
       if (!client) return
       setBusy(load.id)
       setError('')
@@ -512,7 +512,7 @@ export function useLoads(
 
   const editDestination = useCallback(
     async (
-      destination: Destination,
+      destination: Destino,
       changes: Parameters<typeof updateDestinationInRepository>[2],
     ) => {
       if (!client) return
@@ -532,7 +532,7 @@ export function useLoads(
   )
 
   const deleteDestination = useCallback(
-    async (destination: Destination) => {
+    async (destination: Destino) => {
       if (!client) return
       setBusy(destination.id)
       setError('')
@@ -550,7 +550,7 @@ export function useLoads(
   )
 
   const setPinned = useCallback(
-    async (destination: Destination, pinned: boolean) => {
+    async (destination: Destino, pinned: boolean) => {
       if (!client) return
       setBusy(destination.id)
       setError('')
@@ -572,7 +572,7 @@ export function useLoads(
   )
 
   const reopenDestination = useCallback(
-    async (destination: Destination, openingHumidity: number | null) => {
+    async (destination: Destino, openingHumidity: number | null) => {
       if (!client) return
       setBusy(destination.id)
       setError('')
@@ -591,7 +591,7 @@ export function useLoads(
   )
 
   const restoreDestination = useCallback(
-    async (destination: Destination) => {
+    async (destination: Destino) => {
       if (!client) return
       setBusy(destination.id)
       setError('')
@@ -609,11 +609,11 @@ export function useLoads(
   )
 
   const loadsByDestination = useMemo(() => {
-    const byDestination = new Map<string, Load[]>()
+    const byDestination = new Map<string, Descarga[]>()
     for (const load of loads) {
-      const destinationLoads = byDestination.get(load.destination_id) ?? []
+      const destinationLoads = byDestination.get(load.destinoId) ?? []
       destinationLoads.push(load)
-      byDestination.set(load.destination_id, destinationLoads)
+      byDestination.set(load.destinoId, destinationLoads)
     }
     return byDestination
   }, [loads])
@@ -631,7 +631,7 @@ export function useLoads(
     () =>
       new Set(
         destinations
-          .filter((destination) => destination.deleted_at !== null)
+          .filter((destination) => destination.eliminadoEn !== null)
           .map((destination) => destination.id),
       ),
     [destinations],
@@ -654,24 +654,24 @@ export function useLoads(
     totalKilos: loads
       .filter(
         (load) =>
-          ownLotIds.has(load.lot_id) && !deletedDestinationIds.has(load.destination_id),
+          ownLotIds.has(load.loteId) && !deletedDestinationIds.has(load.destinoId),
       )
-      .reduce((total, load) => total + load.kg, 0),
+      .reduce((total, load) => total + load.kilos, 0),
     // Los destinos de otros trabajos aparecen activos solo si están fijados.
     activeDestinations: destinations.filter(
       (destination) =>
-        destination.status === 'activo' &&
-        destination.deleted_at === null &&
-        (destination.group_id === groupId || destination.pinned),
+        destination.estado === 'activo' &&
+        destination.eliminadoEn === null &&
+        (destination.trabajoId === groupId || destination.fijado),
     ),
     closedDestinations: destinations.filter(
       (destination) =>
-        destination.status === 'cerrado' && destination.deleted_at === null,
+        destination.estado === 'cerrado' && destination.eliminadoEn === null,
     ),
     deletedDestinations: destinations.filter(
-      (destination) => destination.deleted_at !== null && destination.group_id === groupId,
+      (destination) => destination.eliminadoEn !== null && destination.trabajoId === groupId,
     ),
-    activeLots: lots.filter((lot) => lot.deleted_at === null),
+    activeLots: lots.filter((lot) => lot.eliminadoEn === null),
     tab,
     setTab,
     activeLotId,

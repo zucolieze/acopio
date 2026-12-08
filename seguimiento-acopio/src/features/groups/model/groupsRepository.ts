@@ -1,14 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, MemberRole } from '@/shared/lib/database.types'
+import type { Database } from '@/shared/lib/database.types'
+import { aRol, aRolEnBase } from '@/shared/lib/mapeoRoles'
+import type { RolIntegrante } from '@/shared/types/dominio'
 import { formatPeriod } from '@/shared/utils/format'
-import type { Membership } from '../types'
+import type { Miembro } from '../types'
 
 type Client = SupabaseClient<Database>
 
 export async function fetchMemberships(
   client: Client,
   userId: string,
-): Promise<Membership[]> {
+): Promise<Miembro[]> {
   const { data: memberRows, error: membersError } = await client
     .from('members')
     .select('group_id, role')
@@ -29,12 +31,12 @@ export async function fetchMemberships(
     const group = groupsById.get(member.group_id)
     return group && group.deleted_at === null
       ? [{
-          groupId: group.id,
-          groupName: group.name,
-          period: formatPeriod(group.created_at),
-          inviteCode: group.invite_code,
-          role: member.role,
-          archived: group.archived_at !== null,
+          trabajoId: group.id,
+          nombreTrabajo: group.name,
+          periodo: formatPeriod(group.created_at),
+          codigoInvitacion: group.invite_code,
+          rol: aRol(member.role),
+          archivado: group.archived_at !== null,
         }]
       : []
   })
@@ -51,11 +53,11 @@ export async function setGroupArchived(client: Client, groupId: string, archived
 export async function createGroup(
   client: Client,
   name: string,
-  role: MemberRole,
+  rol: RolIntegrante,
 ) {
   const { data, error } = await client.rpc('create_group', {
     p_name: name,
-    p_role: role,
+    p_role: aRolEnBase(rol),
   })
 
   if (error) throw error
@@ -66,11 +68,11 @@ export async function createGroup(
 export async function joinGroup(
   client: Client,
   inviteCode: string,
-  role: MemberRole,
+  rol: RolIntegrante,
 ) {
   const { data, error } = await client.rpc('join_group', {
     p_invite_code: inviteCode,
-    p_role: role,
+    p_role: aRolEnBase(rol),
   })
 
   if (error) throw error

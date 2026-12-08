@@ -1,17 +1,18 @@
-import type { MemberRole } from '@/shared/lib/database.types'
+import type { RolIntegrante } from '@/shared/types/dominio'
 
-export type Membership = {
-  groupId: string
-  groupName: string
+/** Participación de la persona en un trabajo, con el rol que tiene ahí. */
+export type Miembro = {
+  trabajoId: string
+  nombreTrabajo: string
   /** Mes y año de creación; se agrega solo al nombre que se muestra. */
-  period: string
-  inviteCode: string
-  role: MemberRole
-  archived: boolean
+  periodo: string
+  codigoInvitacion: string
+  rol: RolIntegrante
+  archivado: boolean
 }
 
-export function workLabel(membership: Pick<Membership, 'groupName' | 'period'>) {
-  return `${membership.groupName} · ${membership.period}`
+export function workLabel(miembro: Pick<Miembro, 'nombreTrabajo' | 'periodo'>) {
+  return `${miembro.nombreTrabajo} · ${miembro.periodo}`
 }
 
 export type WorkMenuAction = 'crear' | 'elegir' | 'sumarme' | null

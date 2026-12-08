@@ -6,14 +6,14 @@ import {
   HUMIDITY_PATTERN,
   parseHumidity,
 } from '@/shared/utils/humidity'
-import type { Destination } from '../types'
+import type { Destino } from '../types'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './ReopenDestination.module.css'
 
 type ReopenDestinationProps = {
-  destination: Destination
+  destination: Destino
   busy: boolean
-  onReopen: (destination: Destination, openingHumidity: number | null) => void
+  onReopen: (destination: Destino, openingHumidity: number | null) => void
 }
 
 // Reactivar un destino cerrado: vuelve a Activos como un destino nuevo. Los
@@ -21,7 +21,7 @@ type ReopenDestinationProps = {
 export function ReopenDestination({ destination, busy, onReopen }: ReopenDestinationProps) {
   const [open, setOpen] = useState(false)
   const [humidity, setHumidity] = useState('')
-  const needsHumidity = destination.destination_type !== 'camion'
+  const needsHumidity = destination.tipo !== 'camion'
   const parsed = parseHumidity(humidity)
 
   if (!open) {

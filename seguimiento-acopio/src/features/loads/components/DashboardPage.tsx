@@ -4,19 +4,19 @@ import { Marca } from '@/shared/ui/Marca'
 import { Avisos } from '@/shared/ui/Aviso'
 import { EstadoVacio } from '@/shared/ui/EstadoVacio'
 import { Panel } from '@/shared/ui/Panel'
-import type { DestinationType } from '@/shared/lib/database.types'
+import type { TipoDestino } from '@/shared/types/dominio'
 import { formatDate, formatKilos } from '@/shared/utils/format'
-import { workLabel, type Membership } from '@/features/groups'
+import { workLabel, type Miembro } from '@/features/groups'
 import type {
-  ChangeAudit,
-  Destination,
-  DestinationChanges,
-  Field,
-  Load,
-  Lot,
-  LotChanges,
+  RegistroBitacora,
+  Destino,
+  CambiosDestino,
+  Campo,
+  Descarga,
+  Lote,
+  CambiosLote,
   Tab,
-  WorkMember,
+  IntegranteDelTrabajo,
 } from '../types'
 import { AuditList } from './AuditList'
 import {
@@ -41,28 +41,28 @@ import { TextoSuave } from '@/shared/ui/TextoSuave'
 import estilos from './DashboardPage.module.css'
 
 type DashboardPageProps = {
-  membership: Membership
-  memberships: Membership[]
+  membership: Miembro
+  memberships: Miembro[]
   /** Nombre de cada trabajo de la persona, para los destinos fijados de otros trabajos. */
   groupNames: Record<string, string>
   fullName: string
-  activeDestinations: Destination[]
-  closedDestinations: Destination[]
-  deletedDestinations: Destination[]
-  loadsByDestination: Map<string, Load[]>
-  fields: Field[]
-  lots: Lot[]
-  lotsById: Map<string, Lot>
-  fieldsById: Map<string, Field>
-  workMembers: WorkMember[]
+  activeDestinations: Destino[]
+  closedDestinations: Destino[]
+  deletedDestinations: Destino[]
+  loadsByDestination: Map<string, Descarga[]>
+  fields: Campo[]
+  lots: Lote[]
+  lotsById: Map<string, Lote>
+  fieldsById: Map<string, Campo>
+  workMembers: IntegranteDelTrabajo[]
   activeLotId: string
   newLotName: string
   newLotCereal: string
-  audits: ChangeAudit[]
+  audits: RegistroBitacora[]
   profileNames: Record<string, string>
   totalKilos: number
   tab: Tab
-  destinationType: DestinationType
+  destinationType: TipoDestino
   destinationName: string
   truckCapacity: string
   openingHumidity: string
@@ -87,18 +87,18 @@ type DashboardPageProps = {
   onNewLotNameChange: (value: string) => void
   onNewLotCerealChange: (value: string) => void
   onCreateLot: () => void
-  onRenameLot: (lot: Lot, name: string) => void
-  onDeleteLot: (lot: Lot) => void
-  onUpdateLot: (lot: Lot, changes: LotChanges) => void
+  onRenameLot: (lot: Lote, name: string) => void
+  onDeleteLot: (lot: Lote) => void
+  onUpdateLot: (lot: Lote, changes: CambiosLote) => void
   onRenameGroup: (name: string) => void
   onArchiveGroup: () => void
   onDeleteGroup: () => void
-  onDestinationTypeChange: (type: DestinationType) => void
+  onDestinationTypeChange: (type: TipoDestino) => void
   onDestinationNameChange: (name: string) => void
   onTruckCapacityChange: (value: string) => void
   onOpeningHumidityChange: (value: string) => void
   onCreateDestination: (
-    type: DestinationType,
+    type: TipoDestino,
     name: string,
     capacity: string,
     humidity: string,
@@ -106,20 +106,20 @@ type DashboardPageProps = {
   onKilosChange: (destinationId: string, value: string) => void
   onClosingHumidityChange: (destinationId: string, value: string) => void
   onAddLoad: (destinationId: string, kilos: string) => void
-  onCloseDestination: (destination: Destination, humidity: string) => void
-  onTogglePinned: (destination: Destination, pinned: boolean) => void
-  onEditLoad: (load: Load, kilos: string, date: string) => void
-  onChangeLoadAuthor: (load: Load, userId: string | null) => void
-  onDeleteLoad: (load: Load) => void
-  onEditDestination: (destination: Destination, changes: DestinationChanges) => void
-  onDeleteDestination: (destination: Destination) => void
-  onRestoreDestination: (destination: Destination) => void
-  onReopenDestination: (destination: Destination, openingHumidity: number | null) => void
+  onCloseDestination: (destination: Destino, humidity: string) => void
+  onTogglePinned: (destination: Destino, pinned: boolean) => void
+  onEditLoad: (load: Descarga, kilos: string, date: string) => void
+  onChangeLoadAuthor: (load: Descarga, userId: string | null) => void
+  onDeleteLoad: (load: Descarga) => void
+  onEditDestination: (destination: Destino, changes: CambiosDestino) => void
+  onDeleteDestination: (destination: Destino) => void
+  onRestoreDestination: (destination: Destino) => void
+  onReopenDestination: (destination: Destino, openingHumidity: number | null) => void
   onHistoryToggle: (destinationId: string | null) => void
 }
 
 export function DashboardPage(props: DashboardPageProps) {
-  const groupId = props.membership.groupId
+  const groupId = props.membership.trabajoId
   const tabs: { id: Tab; label: string }[] = props.isProvider
     ? [
         { id: 'activos', label: 'Activos' },
@@ -134,32 +134,32 @@ export function DashboardPage(props: DashboardPageProps) {
       ]
   const tab: Tab = tabs.some((item) => item.id === props.tab) ? props.tab : 'activos'
 
-  const availableLots = props.lots.filter((lot) => lot.deleted_at === null)
-  const fieldName = props.fields[0]?.name ?? props.membership.groupName
+  const availableLots = props.lots.filter((lot) => lot.eliminadoEn === null)
+  const fieldName = props.fields[0]?.nombre ?? props.membership.nombreTrabajo
   const ownActiveDestinations = props.activeDestinations.filter(
-    (destination) => destination.group_id === groupId,
+    (destination) => destination.trabajoId === groupId,
   )
   const historyDestinations = [...props.activeDestinations, ...props.closedDestinations]
   const destinationNames = new Map(
     [...historyDestinations, ...props.deletedDestinations].map((destination) => [
       destination.id,
-      destination.name,
+      destination.nombre,
     ]),
   )
-  const workAudits = props.audits.filter((entry) => entry.destination_id === null)
+  const workAudits = props.audits.filter((entry) => entry.destinoId === null)
 
   // "Lote 1 · Soja"
   function lotLabel(lotId: string) {
     const lot = props.lotsById.get(lotId)
     if (!lot) return 'Lote sin datos'
-    return lot.cereal ? `${lot.name} · ${lot.cereal}` : lot.name
+    return lot.cereal ? `${lot.nombre} · ${lot.cereal}` : lot.nombre
   }
 
   // "El Molino · Lote 1 · Soja": distintos campos pueden tener lotes con el mismo nombre.
   function lotWithField(lotId: string) {
     const lot = props.lotsById.get(lotId)
     if (!lot) return 'Lote sin datos'
-    const field = props.fieldsById.get(lot.field_id)?.name
+    const field = props.fieldsById.get(lot.campoId)?.nombre
     return field ? `${field} · ${lotLabel(lotId)}` : lotLabel(lotId)
   }
 
@@ -167,31 +167,31 @@ export function DashboardPage(props: DashboardPageProps) {
     [...props.lotsById.keys()].map((lotId) => [lotId, lotWithField(lotId)]),
   )
 
-  function destinationLotIds(destination: Destination, entries: Load[]) {
-    const lotIds = [...new Set(entries.map((entry) => entry.lot_id))]
-    return lotIds.length > 0 ? lotIds : [destination.lot_id]
+  function destinationLotIds(destination: Destino, entries: Descarga[]) {
+    const lotIds = [...new Set(entries.map((entry) => entry.loteId))]
+    return lotIds.length > 0 ? lotIds : [destination.loteId]
   }
 
   // En Activos solo se muestran lote y cereal; si hay lotes de otro campo, se aclara el campo.
-  function activeLotsLabel(destination: Destination, entries: Load[]) {
+  function activeLotsLabel(destination: Destino, entries: Descarga[]) {
     const lotIds = destinationLotIds(destination, entries)
     const mixedFields =
-      new Set(lotIds.map((id) => props.lotsById.get(id)?.field_id)).size > 1 ||
-      destination.group_id !== groupId
+      new Set(lotIds.map((id) => props.lotsById.get(id)?.campoId)).size > 1 ||
+      destination.trabajoId !== groupId
     return lotIds.map((id) => (mixedFields ? lotWithField(id) : lotLabel(id))).join(' / ')
   }
 
   // Un destino tiene un solo cereal: el del lote con el que se abrió.
-  function cerealMismatch(destination: Destination) {
-    const destinationCereal = props.lotsById.get(destination.lot_id)?.cereal ?? null
+  function cerealMismatch(destination: Destino) {
+    const destinationCereal = props.lotsById.get(destination.loteId)?.cereal ?? null
     const activeCereal = props.lotsById.get(props.activeLotId)?.cereal ?? null
     if (!props.activeLotId || destinationCereal === activeCereal) return ''
     return `Este destino es de ${destinationCereal ?? 'otro cereal'} y el lote elegido arriba es de ${activeCereal ?? 'otro cereal'}. No se pueden mezclar cereales: cambiá el lote arriba o usá otro destino.`
   }
 
-  function originLabel(destination: Destination) {
-    if (destination.group_id === groupId) return undefined
-    const name = props.groupNames[destination.group_id]
+  function originLabel(destination: Destino) {
+    if (destination.trabajoId === groupId) return undefined
+    const name = props.groupNames[destination.trabajoId]
     return name ? `Destino fijado desde el trabajo ${name}` : 'Destino de otro trabajo'
   }
 
@@ -216,13 +216,13 @@ export function DashboardPage(props: DashboardPageProps) {
     />
   )
 
-  function renderHistoryDestination(destination: Destination, deleted: boolean) {
+  function renderHistoryDestination(destination: Destino, deleted: boolean) {
     const entries = props.loadsByDestination.get(destination.id) ?? []
-    const audits = props.audits.filter((entry) => entry.destination_id === destination.id)
+    const audits = props.audits.filter((entry) => entry.destinoId === destination.id)
     const expanded = !props.isProvider || props.expandedHistory === destination.id
-    const total = entries.reduce((sum, entry) => sum + entry.kg, 0)
-    const ownDestination = destination.group_id === groupId
-    const closed = destination.status === 'cerrado'
+    const total = entries.reduce((sum, entry) => sum + entry.kilos, 0)
+    const ownDestination = destination.trabajoId === groupId
+    const closed = destination.estado === 'cerrado'
     const heading = (
       <DestinationHeading
         destination={destination}
@@ -268,12 +268,12 @@ export function DashboardPage(props: DashboardPageProps) {
               </div>
               <div>
                 <dt>Abierto</dt>
-                <dd>{formatDate(destination.created_at)}</dd>
+                <dd>{formatDate(destination.creadoEn)}</dd>
               </div>
-              {destination.closed_at && (
+              {destination.cerradoEn && (
                 <div>
                   <dt>Cerrado</dt>
-                  <dd>{formatDate(destination.closed_at)}</dd>
+                  <dd>{formatDate(destination.cerradoEn)}</dd>
                 </div>
               )}
               {!ownDestination && (
@@ -282,19 +282,19 @@ export function DashboardPage(props: DashboardPageProps) {
                   <dd>{originLabel(destination)}</dd>
                 </div>
               )}
-              {destination.closed_from_group_id &&
-                destination.closed_from_group_id !== destination.group_id && (
+              {destination.cerradoDesdeTrabajoId &&
+                destination.cerradoDesdeTrabajoId !== destination.trabajoId && (
                   <div>
                     <dt>Cerrado desde</dt>
                     <dd>
-                      {destination.closed_from_group_id === groupId
+                      {destination.cerradoDesdeTrabajoId === groupId
                         ? 'Este trabajo'
-                        : (props.groupNames[destination.closed_from_group_id] ?? 'Otro trabajo')}
+                        : (props.groupNames[destination.cerradoDesdeTrabajoId] ?? 'Otro trabajo')}
                     </dd>
                   </div>
                 )}
             </dl>
-            {destination.destination_type === 'camion' ? (
+            {destination.tipo === 'camion' ? (
               <CapacitySummary destination={destination} total={total} />
             ) : (
               <HumiditySummary destination={destination} />
@@ -325,7 +325,7 @@ export function DashboardPage(props: DashboardPageProps) {
               entries={audits}
               profileNames={props.profileNames}
               lots={props.lots}
-              destinationName={destination.name}
+              destinationName={destination.nombre}
             />
             {!deleted && closed && (
               <ReopenDestination
@@ -341,7 +341,7 @@ export function DashboardPage(props: DashboardPageProps) {
   }
 
   const visibleMemberships = props.memberships.filter(
-    (membership) => !membership.archived || membership.groupId === groupId,
+    (membership) => !membership.archivado || membership.trabajoId === groupId,
   )
 
   return (
@@ -352,7 +352,7 @@ export function DashboardPage(props: DashboardPageProps) {
           <Boton variante="silenciosa" tamano="chico" type="button" onClick={props.onReturnToMenu}>
             Trabajos
           </Boton>
-          {props.isDebugAdmin && props.membership.role === 'admin' && (
+          {props.isDebugAdmin && props.membership.rol === 'admin' && (
             <Boton variante="silenciosa" tamano="chico" type="button" onClick={props.onAdminModeToggle}>
               Ver como {props.adminMode === 'observador' ? 'carrero' : 'observador'}
             </Boton>
@@ -374,7 +374,7 @@ export function DashboardPage(props: DashboardPageProps) {
               onChange={(event) => props.onGroupChange(event.target.value)}
             >
               {visibleMemberships.map((membership) => (
-                <option key={membership.groupId} value={membership.groupId}>
+                <option key={membership.trabajoId} value={membership.trabajoId}>
                   {workLabel(membership)}
                 </option>
               ))}
@@ -446,10 +446,10 @@ export function DashboardPage(props: DashboardPageProps) {
                     location={`Lote: ${activeLotsLabel(destination, entries)}`}
                     origin={originLabel(destination)}
                     pin={
-                      props.isProvider && destination.group_id === groupId
+                      props.isProvider && destination.trabajoId === groupId
                         ? {
-                            pinned: destination.pinned,
-                            onToggle: () => props.onTogglePinned(destination, !destination.pinned),
+                            pinned: destination.fijado,
+                            onToggle: () => props.onTogglePinned(destination, !destination.fijado),
                           }
                         : undefined
                     }

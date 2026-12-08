@@ -1,44 +1,118 @@
-import type { Database, DestinationType } from '@/shared/lib/database.types'
+import type { EstadoDestino, RolIntegrante, TipoDestino } from '@/shared/types/dominio'
 
-export type Destination = Database['public']['Tables']['destinations']['Row']
-export type Load = Database['public']['Tables']['loads']['Row']
-export type Lot = Database['public']['Tables']['lots']['Row']
-export type Field = Database['public']['Tables']['fields']['Row']
-export type WorkMember = {
-  userId: string
-  role: Database['public']['Tables']['members']['Row']['role']
-  fullName: string
+export type { EstadoDestino, TipoDestino }
+
+export type Campo = {
+  id: string
+  trabajoId: string
+  campaniaId: string
+  nombre: string
+  creadoEn: Date
 }
-export type ChangeAudit = Database['public']['Tables']['change_audit']['Row']
-export type DestinationChanges = Partial<
+
+export type Lote = {
+  id: string
+  campoId: string
+  nombre: string
+  cereal: string | null
+  hectareas: number | null
+  creadoEn: Date
+  eliminadoEn: Date | null
+}
+
+/** Etapa anterior de un destino que se reactivó (sus humedades se conservan). */
+export type EtapaHumedad = {
+  inicial: number | null
+  inicialEn: Date | null
+  cierre: number | null
+  cierreEn: Date | null
+  cerradoEn: Date | null
+}
+
+export type Destino = {
+  id: string
+  trabajoId: string
+  fijado: boolean
+  cerradoDesdeTrabajoId: string | null
+  historialHumedad: EtapaHumedad[]
+  tipo: TipoDestino
+  nombre: string
+  estado: EstadoDestino
+  creadoPor: string | null
+  creadoEn: Date
+  cerradoEn: Date | null
+  loteId: string
+  capacidadKilos: number | null
+  humedadInicial: number | null
+  humedadInicialEn: Date | null
+  humedadCierre: number | null
+  humedadCierreEn: Date | null
+  eliminadoEn: Date | null
+}
+
+export type Descarga = {
+  id: string
+  destinoId: string
+  loteId: string
+  fecha: Date
+  kilos: number
+  creadoPor: string | null
+  creadoEn: Date
+  eliminadoEn: Date | null
+}
+
+export type IntegranteDelTrabajo = {
+  usuarioId: string
+  rol: RolIntegrante
+  nombreCompleto: string
+}
+
+/** Una edición o eliminación guardada en la bitácora del trabajo. */
+export type RegistroBitacora = {
+  id: string
+  trabajoId: string
+  destinoId: string | null
+  tipoEntidad: 'trabajo' | 'campo' | 'lote' | 'destino' | 'carga'
+  entidadId: string
+  accion: 'editar' | 'eliminar'
+  actorId: string | null
+  ocurrioEn: Date
+  /** Campos modificados, con los nombres del dominio (por ejemplo `kilos`). */
+  cambios: Record<string, { antes: unknown; despues: unknown }>
+  diferenciaKilos: number | null
+}
+
+/** Cambios que se pueden guardar en un destino. */
+export type CambiosDestino = Partial<
   Pick<
-    Destination,
-    | 'lot_id'
-    | 'destination_type'
-    | 'name'
-    | 'capacity_kg'
-    | 'opening_humidity'
-    | 'opening_humidity_at'
-    | 'closing_humidity'
-    | 'closing_humidity_at'
-    | 'closed_at'
+    Destino,
+    | 'loteId'
+    | 'tipo'
+    | 'nombre'
+    | 'capacidadKilos'
+    | 'humedadInicial'
+    | 'humedadInicialEn'
+    | 'humedadCierre'
+    | 'humedadCierreEn'
+    | 'cerradoEn'
   >
 >
-export type LotChanges = { cereal?: string; hectares?: number | null }
+export type CambiosLote = { cereal?: string; hectareas?: number | null }
 export type Tab = 'activos' | 'nuevo' | 'historial' | 'lotes' | 'info'
 
-export type GroupActivity = {
-  destinations: Destination[]
-  loads: Load[]
-  fields: Field[]
-  lots: Lot[]
+/** Todo lo que se muestra de un trabajo, ya convertido a tipos del dominio. */
+export type ActividadDelTrabajo = {
+  destinos: Destino[]
+  descargas: Descarga[]
+  campos: Campo[]
+  lotes: Lote[]
   /** Lotes y campos de otros trabajos que aparecen en descargas de estos destinos. */
-  foreignLots: Lot[]
-  foreignFields: Field[]
-  seasonId: string | null
-  workMembers: WorkMember[]
-  audits: ChangeAudit[]
-  profileNames: Record<string, string>
+  lotesAjenos: Lote[]
+  camposAjenos: Campo[]
+  campaniaId: string | null
+  integrantes: IntegranteDelTrabajo[]
+  bitacora: RegistroBitacora[]
+  nombresPerfiles: Record<string, string>
 }
 
 export const cerealOptions = [
@@ -51,7 +125,7 @@ export const cerealOptions = [
   'Otro',
 ]
 
-export const destinationLabels: Record<DestinationType, string> = {
+export const destinationLabels: Record<TipoDestino, string> = {
   camion: 'Camión',
   silo: 'Silo',
   silobolsa: 'Silobolsa',

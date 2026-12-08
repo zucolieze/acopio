@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import { Aviso } from '@/shared/ui/Aviso'
 import { Boton } from '@/shared/ui/Boton'
 import { DestinationHeading } from './DestinationHeading'
-import type { Destination, Load } from '../types'
+import type { Destino, Descarga } from '../types'
 import { formatKilos } from '@/shared/utils/format'
 import {
   formatHumidityInput,
@@ -16,7 +16,7 @@ import { unirClases } from '@/shared/utils/unirClases'
 import estilos from './DestinationCard.module.css'
 
 type DestinationCardProps = {
-  destination: Destination
+  destination: Destino
   location: string
   /** Si el destino es de otro trabajo (fijado), de cuál. */
   origin?: string
@@ -24,7 +24,7 @@ type DestinationCardProps = {
   pin?: { pinned: boolean; onToggle: () => void }
   loadingLot: string
   cerealMismatch: string
-  entries: Load[]
+  entries: Descarga[]
   isProvider: boolean
   busy: boolean
   kilos: string
@@ -54,10 +54,10 @@ export function DestinationCard({
   onClose,
   onDelete,
 }: DestinationCardProps) {
-  const total = entries.reduce((sum, entry) => sum + entry.kg, 0)
+  const total = entries.reduce((sum, entry) => sum + entry.kilos, 0)
   const isEmpty = entries.length === 0
   const limitReached =
-    destination.capacity_kg !== null && total >= destination.capacity_kg
+    destination.capacidadKilos !== null && total >= destination.capacidadKilos
 
   function handleAddLoad(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -124,7 +124,7 @@ export function DestinationCard({
           </form>
         </>
       )}
-      {destination.destination_type === 'camion' && (
+      {destination.tipo === 'camion' && (
         <CapacitySummary destination={destination} total={total} />
       )}
       {isProvider && isEmpty && (
@@ -134,11 +134,11 @@ export function DestinationCard({
           disabled={busy}
           onClick={onDelete}
         >
-          Eliminar {destination.destination_type === 'camion' ? 'camión' : 'destino'} (no
+          Eliminar {destination.tipo === 'camion' ? 'camión' : 'destino'} (no
           tiene descargas)
         </Boton>
       )}
-      {isProvider && !isEmpty && destination.destination_type !== 'camion' && (
+      {isProvider && !isEmpty && destination.tipo !== 'camion' && (
         <form className={estilos.cierreConHumedad} onSubmit={handleClose}>
           <label>
             Humedad de cierre (%)
@@ -167,7 +167,7 @@ export function DestinationCard({
       {/* Se puede eliminar cualquier destino en cualquier momento, tenga o no descargas. */}
       {isProvider && !isEmpty && (
         <div className={estilos.acciones}>
-          {destination.destination_type === 'camion' && (
+          {destination.tipo === 'camion' && (
             <Boton
               variante={limitReached ? 'peligro' : 'enlace'}
               tamano={limitReached ? 'grande' : undefined}
@@ -186,7 +186,7 @@ export function DestinationCard({
             disabled={busy}
             onClick={onDelete}
           >
-            Eliminar {destination.destination_type === 'camion' ? 'camión' : 'destino'}
+            Eliminar {destination.tipo === 'camion' ? 'camión' : 'destino'}
           </Boton>
         </div>
       )}
@@ -209,14 +209,14 @@ export function CapacitySummary({
   destination,
   total,
 }: {
-  destination: Destination
+  destination: Destino
   total: number
 }) {
-  if (destination.capacity_kg === null) {
+  if (destination.capacidadKilos === null) {
     return <p className={estilos.limite}>No hay un límite configurado.</p>
   }
 
-  const difference = total - destination.capacity_kg
+  const difference = total - destination.capacidadKilos
   const state = difference < 0 ? estilos.faltan : difference > 0 ? estilos.excedido : estilos.justo
   const label =
     difference < 0
@@ -227,22 +227,22 @@ export function CapacitySummary({
 
   return (
     <p className={unirClases(estilos.limite, state)}>
-      Límite: {formatKilos(destination.capacity_kg)} kg · {label}
+      Límite: {formatKilos(destination.capacidadKilos)} kg · {label}
     </p>
   )
 }
 
-export function HumiditySummary({ destination }: { destination: Destination }) {
+export function HumiditySummary({ destination }: { destination: Destino }) {
   // El promedio usa todas las lecturas: las de etapas anteriores (cuando el
   // destino se reactivó) y las actuales.
-  const previous = destination.humidity_history ?? []
+  const previous = destination.historialHumedad ?? []
   const readings = [
-    ...previous.flatMap((session) => [session.opening, session.closing]),
-    destination.opening_humidity,
-    destination.closing_humidity,
+    ...previous.flatMap((session) => [session.inicial, session.cierre]),
+    destination.humedadInicial,
+    destination.humedadCierre,
   ].filter((value): value is number => value !== null)
   const average =
-    destination.closing_humidity !== null && readings.length > 0
+    destination.humedadCierre !== null && readings.length > 0
       ? readings.reduce((sum, value) => sum + value, 0) / readings.length
       : null
 
@@ -251,22 +251,22 @@ export function HumiditySummary({ destination }: { destination: Destination }) {
       <div>
         <dt>Humedad inicial</dt>
         <dd>
-          {destination.opening_humidity === null
+          {destination.humedadInicial === null
             ? 'Sin dato'
-            : formatHumidity(destination.opening_humidity)}
-          {destination.opening_humidity_at
-            ? ` · ${new Date(destination.opening_humidity_at).toLocaleString('es-AR')}`
+            : formatHumidity(destination.humedadInicial)}
+          {destination.humedadInicialEn
+            ? ` · ${new Date(destination.humedadInicialEn).toLocaleString('es-AR')}`
             : ''}
         </dd>
       </div>
       <div>
         <dt>Humedad de cierre</dt>
         <dd>
-          {destination.closing_humidity === null
+          {destination.humedadCierre === null
             ? 'Pendiente'
-            : formatHumidity(destination.closing_humidity)}
-          {destination.closing_humidity_at
-            ? ` · ${new Date(destination.closing_humidity_at).toLocaleString('es-AR')}`
+            : formatHumidity(destination.humedadCierre)}
+          {destination.humedadCierreEn
+            ? ` · ${new Date(destination.humedadCierreEn).toLocaleString('es-AR')}`
             : ''}
         </dd>
       </div>
@@ -274,8 +274,8 @@ export function HumiditySummary({ destination }: { destination: Destination }) {
         <div key={index}>
           <dt>Etapa anterior {index + 1}</dt>
           <dd>
-            {session.opening === null ? 'Sin dato' : formatHumidity(session.opening)} →{' '}
-            {session.closing === null ? 'Sin cierre' : formatHumidity(session.closing)}
+            {session.inicial === null ? 'Sin dato' : formatHumidity(session.inicial)} →{' '}
+            {session.cierre === null ? 'Sin cierre' : formatHumidity(session.cierre)}
           </dd>
         </div>
       ))}
