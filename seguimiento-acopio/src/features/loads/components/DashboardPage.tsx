@@ -6,7 +6,7 @@ import { EstadoVacio } from '@/shared/ui/EstadoVacio'
 import { Panel } from '@/shared/ui/Panel'
 import type { TipoDestino } from '@/shared/types/dominio'
 import { formatearFecha, formatearKilos } from '@/shared/utils/formato'
-import { workLabel, type Miembro } from '@/features/groups'
+import { etiquetaTrabajo, type Miembro } from '@/features/trabajos'
 import type {
   RegistroBitacora,
   Destino,
@@ -375,7 +375,7 @@ export function DashboardPage(props: DashboardPageProps) {
             >
               {visibleMemberships.map((membership) => (
                 <option key={membership.trabajoId} value={membership.trabajoId}>
-                  {workLabel(membership)}
+                  {etiquetaTrabajo(membership)}
                 </option>
               ))}
             </select>
@@ -402,7 +402,7 @@ export function DashboardPage(props: DashboardPageProps) {
       </div>
 
       <section className={estilos.tablero}>
-        <h1 className="sr-only">{workLabel(props.membership)}</h1>
+        <h1 className="sr-only">{etiquetaTrabajo(props.membership)}</h1>
 
         <Avisos error={props.error} aviso={props.notice} />
         <Pestanas etiqueta="Secciones" opciones={tabs} activa={tab} alElegir={props.onTabChange} />

@@ -11,8 +11,8 @@ export type Miembro = {
   archivado: boolean
 }
 
-export function workLabel(miembro: Pick<Miembro, 'nombreTrabajo' | 'periodo'>) {
+export function etiquetaTrabajo(miembro: Pick<Miembro, 'nombreTrabajo' | 'periodo'>) {
   return `${miembro.nombreTrabajo} · ${miembro.periodo}`
 }
 
-export type WorkMenuAction = 'crear' | 'elegir' | 'sumarme' | null
+export type AccionMenuTrabajos = 'crear' | 'elegir' | 'sumarme' | null

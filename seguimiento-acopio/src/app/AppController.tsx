@@ -13,7 +13,7 @@ import {
   PaginaCambioClave,
   useAcceso,
 } from '@/features/acceso'
-import { useGroups, WorkMenuPage } from '@/features/groups'
+import { useTrabajos, PaginaTrabajos } from '@/features/trabajos'
 import { DashboardPage, destinationLabels, useLoads } from '@/features/loads'
 import type { Tab } from '@/features/loads'
 import type { AppScreen, WorkMode } from '@/shared/types/aplicacion'
@@ -36,7 +36,7 @@ function roleForMode(mode: WorkMode, isDebugAdmin: boolean): RolIntegrante {
 
 export default function AppController() {
   const auth = useAcceso()
-  const groups = useGroups(auth.cliente, auth.sesion?.user.id)
+  const groups = useTrabajos(auth.cliente, auth.sesion?.user.id)
   const [screen, setScreen] = useState<AppScreen>('login')
   const [selectedMode, setSelectedMode] = useState<WorkMode | null>(null)
   const [adminMode, setAdminMode] = useState<'observador' | 'carrero'>('observador')
@@ -49,7 +49,7 @@ export default function AppController() {
   const [appNotice, setAppNotice] = useState('')
 
   // Trabajos donde la persona es carrero: de ahí salen los destinos fijados.
-  const pinnedFromGroupKey = groups.memberships
+  const pinnedFromGroupKey = groups.miembros
     .filter(
       (membership) =>
         !membership.archivado &&
@@ -62,9 +62,9 @@ export default function AppController() {
   const groupNames = useMemo(
     () =>
       Object.fromEntries(
-        groups.memberships.map((membership) => [membership.trabajoId, membership.nombreTrabajo]),
+        groups.miembros.map((membership) => [membership.trabajoId, membership.nombreTrabajo]),
       ),
-    [groups.memberships],
+    [groups.miembros],
   )
 
   const loads = useLoads(
@@ -73,7 +73,7 @@ export default function AppController() {
     auth.sesion?.user.id,
     pinnedFromGroupKey,
   )
-  const selectedMembership = groups.memberships.find(
+  const selectedMembership = groups.miembros.find(
     (membership) => membership.trabajoId === activeGroupId,
   )
   const isAdminWork =
@@ -131,7 +131,7 @@ export default function AppController() {
   function clearNotices() {
     setAppNotice('')
     auth.establecerAviso('')
-    groups.setNotice('')
+    groups.establecerAviso('')
     loads.setNotice('')
   }
 
@@ -160,7 +160,7 @@ export default function AppController() {
   }, [auth.sesion, screen])
 
   const { establecerAviso: setAuthNotice } = auth
-  const { setNotice: setGroupsNotice } = groups
+  const { establecerAviso: setGroupsNotice } = groups
   const { setNotice: setLoadsNotice } = loads
   const sessionUserId = auth.sesion?.user.id
 
@@ -185,33 +185,33 @@ export default function AppController() {
   }, [activeGroupId, adminMode, auth.sesion?.user.id, screen, selectedMode])
 
   useEffect(() => {
-    if (groups.memberships.length === 0) return
-    const activeMemberships = groups.memberships.filter((membership) => !membership.archivado)
+    if (groups.miembros.length === 0) return
+    const activeMemberships = groups.miembros.filter((membership) => !membership.archivado)
     setMenuGroupId((current) =>
       activeMemberships.some((membership) => membership.trabajoId === current)
         ? current
         : (activeMemberships[0]?.trabajoId ?? ''),
     )
     setActiveGroupId((current) =>
-      groups.memberships.some((membership) => membership.trabajoId === current)
+      groups.miembros.some((membership) => membership.trabajoId === current)
         ? current
-        : (groups.memberships[0]?.trabajoId ?? ''),
+        : (groups.miembros[0]?.trabajoId ?? ''),
     )
-  }, [groups.memberships])
+  }, [groups.miembros])
 
   function handleChooseMode(mode: WorkMode) {
     clearNotices()
     setSelectedMode(mode)
     setAdminMode(mode === 'carrero' ? 'carrero' : 'observador')
     setMenuAction(null)
-    setMenuGroupId(groups.memberships.find((membership) => !membership.archivado)?.trabajoId ?? '')
+    setMenuGroupId(groups.miembros.find((membership) => !membership.archivado)?.trabajoId ?? '')
     setScreen('menu')
     setAppError('')
     setAppNotice('')
   }
 
   function handleEnterGroup() {
-    if (!groups.memberships.some((membership) => membership.trabajoId === menuGroupId)) {
+    if (!groups.miembros.some((membership) => membership.trabajoId === menuGroupId)) {
       setAppError('Elegí un trabajo en el que ya participás.')
       return
     }
@@ -228,12 +228,12 @@ export default function AppController() {
     event.preventDefault()
     if (!selectedMode || selectedMode === 'observador' || !auth.sesion) return
     clearNotices()
-    const groupId = await groups.create(
+    const groupId = await groups.crear(
       groupName.trim(),
       roleForMode(selectedMode, auth.esAdminDePrueba),
     )
     if (!groupId) return
-    groups.setNotice('')
+    groups.establecerAviso('')
     setAppNotice('Trabajo creado. Ya podés compartir el código de invitación.')
     setGroupName('')
     setActiveGroupId(groupId)
@@ -246,12 +246,12 @@ export default function AppController() {
     event.preventDefault()
     if (!selectedMode) return
     clearNotices()
-    const groupId = await groups.join(
+    const groupId = await groups.unirse(
       inviteCode.trim().toUpperCase(),
       roleForMode(selectedMode, auth.esAdminDePrueba),
     )
     if (!groupId) return
-    groups.setNotice('')
+    groups.establecerAviso('')
     setAppNotice('Te sumaste al trabajo.')
     setInviteCode('')
     setActiveGroupId(groupId)
@@ -307,7 +307,7 @@ export default function AppController() {
     ) {
       return
     }
-    const removed = await groups.remove(selectedMembership.trabajoId)
+    const removed = await groups.eliminar(selectedMembership.trabajoId)
     if (removed) {
       setScreen('menu')
       setActiveGroupId('')
@@ -324,7 +324,7 @@ export default function AppController() {
     ) {
       return
     }
-    const archived = await groups.archive(selectedMembership.trabajoId, true)
+    const archived = await groups.archivar(selectedMembership.trabajoId, true)
     if (archived) {
       setScreen('menu')
       setActiveGroupId('')
@@ -421,14 +421,14 @@ export default function AppController() {
   }
 
   if (
-    (auth.cargandoCuenta || groups.loading) &&
-    groups.memberships.length === 0
+    (auth.cargandoCuenta || groups.cargando) &&
+    groups.miembros.length === 0
   ) {
     return (
       <PaginaCentrada>
         <Marca soloIcono />
         <p role="status">Cargando tus trabajos…</p>
-        <Avisos error={auth.error || groups.error} aviso={auth.aviso || groups.notice} />
+        <Avisos error={auth.error || groups.error} aviso={auth.aviso || groups.aviso} />
       </PaginaCentrada>
     )
   }
@@ -440,7 +440,7 @@ export default function AppController() {
         esAdminDePrueba={auth.esAdminDePrueba}
         ocupado={auth.ocupado === 'signout'}
         error={auth.error || groups.error}
-        aviso={auth.aviso || groups.notice || loads.notice}
+        aviso={auth.aviso || groups.aviso || loads.notice}
         alElegirModalidad={handleChooseMode}
         alCerrarSesion={handleSignOut}
       />
@@ -449,41 +449,41 @@ export default function AppController() {
 
   if (screen === 'menu' || !selectedMembership) {
     return (
-      <WorkMenuPage
-        mode={selectedMode}
-        action={menuAction}
-        memberships={groups.memberships}
-        selectedGroupId={menuGroupId}
-        groupName={groupName}
-        inviteCode={inviteCode}
-        busy={groups.busy || auth.ocupado === 'signout'}
+      <PaginaTrabajos
+        modalidad={selectedMode}
+        accion={menuAction}
+        miembros={groups.miembros}
+        trabajoElegidoId={menuGroupId}
+        nombreTrabajo={groupName}
+        codigoInvitacion={inviteCode}
+        ocupado={groups.ocupado || auth.ocupado === 'signout'}
         error={appError || groups.error || auth.error}
-        notice={appNotice || groups.notice || auth.aviso || loads.notice}
-        onActionChange={(action) => {
+        aviso={appNotice || groups.aviso || auth.aviso || loads.notice}
+        alCambiarAccion={(action) => {
           clearNotices()
           setMenuAction(action)
           setAppError('')
         }}
-        onSelectedGroupChange={(groupId) => {
+        alCambiarTrabajoElegido={(groupId) => {
           clearNotices()
           setMenuGroupId(groupId)
         }}
-        onGroupNameChange={setGroupName}
-        onInviteCodeChange={setInviteCode}
-        onCreate={(event) => void handleCreateGroup(event)}
-        onJoin={(event) => void handleJoinGroup(event)}
-        onEnter={handleEnterGroup}
-        onUnarchive={(groupId) => {
+        alCambiarNombreTrabajo={setGroupName}
+        alCambiarCodigoInvitacion={setInviteCode}
+        alCrear={(event) => void handleCreateGroup(event)}
+        alUnirse={(event) => void handleJoinGroup(event)}
+        alEntrar={handleEnterGroup}
+        alDesarchivar={(groupId) => {
           clearNotices()
-          void groups.archive(groupId, false).then((ok) => {
+          void groups.archivar(groupId, false).then((ok) => {
             if (ok) setMenuGroupId(groupId)
           })
         }}
-        onChangeMode={() => {
+        alCambiarModalidad={() => {
           clearNotices()
           setScreen('modalidad')
         }}
-        onSignOut={handleSignOut}
+        alCerrarSesion={handleSignOut}
       />
     )
   }
@@ -491,7 +491,7 @@ export default function AppController() {
   return (
     <DashboardPage
       membership={selectedMembership}
-      memberships={groups.memberships}
+      memberships={groups.miembros}
       groupNames={groupNames}
       lotsById={loads.lotsById}
       fieldsById={loads.fieldsById}
@@ -520,13 +520,13 @@ export default function AppController() {
       openingHumidity={loads.openingHumidity}
       closingHumidity={loads.closingHumidity}
       busy={
-        groups.busy
+        groups.ocupado
           ? 'group'
           : loads.busy || (auth.ocupado === 'signout' ? 'signout' : '')
       }
       loading={loads.loading}
       error={loads.error || groups.error || auth.error}
-      notice={appNotice || loads.notice || groups.notice || auth.aviso}
+      notice={appNotice || loads.notice || groups.aviso || auth.aviso}
       live={loads.live}
       isProvider={Boolean(isProvider)}
       adminMode={adminMode}
@@ -559,7 +559,7 @@ export default function AppController() {
       onUpdateLot={(lot, changes) => void loads.updateLotDetails(lot, changes)}
       onDeleteLot={handleDeleteLot}
       onRenameGroup={(name) => {
-        if (selectedMembership) void groups.rename(selectedMembership.trabajoId, name)
+        if (selectedMembership) void groups.renombrar(selectedMembership.trabajoId, name)
       }}
       onDeleteGroup={() => void handleDeleteGroup()}
       onTabChange={(tab) => {

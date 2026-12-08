@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Boton } from '@/shared/ui/Boton'
-import type { Miembro } from '@/features/groups'
+import type { Miembro } from '@/features/trabajos'
 import { unirClases } from '@/shared/utils/unirClases'
 import { FilaAcciones } from './FilaAcciones'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
