@@ -33,6 +33,24 @@ src/
 - Los imports que cruzan carpetas usan el alias `@/` (a `src/`); dentro de una
   misma feature, imports relativos.
 
+### Cómo se verifican
+
+`npm.cmd run lint` (configuración en `eslint.config.js`, con `no-restricted-imports`)
+falla si:
+
+- se importa desde afuera de una feature algo que no sea su `index.ts`
+  (`@/features/<feature>/algo`), o desde una feature se importa otra con rutas
+  relativas (`../../otra`);
+- `shared/` importa de `features/` o de `app/`;
+- una feature importa de `app/`;
+- algo fuera de `features/*/model/` y `shared/lib/` importa `@supabase/supabase-js`
+  o el cliente de Supabase. Los **tipos** (`import type`) sí se pueden importar,
+  porque no crean una dependencia en tiempo de ejecución.
+
+Los `index.ts` de cada feature exportan solo lo que se usa desde afuera. Al
+necesitar algo nuevo desde otra feature, se agrega al `index.ts`. El archivo
+`shared/lib/database.types.ts` lo genera Supabase y no se revisa con ESLint.
+
 ## Capas dentro de una feature
 
 - `model/`: acceso a Supabase y operaciones del dominio.
@@ -118,7 +136,7 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 4 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 5 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 

@@ -70,7 +70,7 @@ Estas reglas se aplican en cada sesión. El plan de refactor por etapas está en
 
 ## Antes de dar una etapa por terminada
 
-- `npm.cmd run typecheck` y `npm.cmd run build` sin errores (desde
-  `seguimiento-acopio/`).
+- `npm.cmd run lint`, `npm.cmd run typecheck` y `npm.cmd run build` sin errores
+  (desde `seguimiento-acopio/`). No se desactivan reglas con comentarios.
 - Una prueba manual en local de los flujos afectados.
 - Actualizar la documentación de `seguimiento-acopio/docs/` que corresponda.

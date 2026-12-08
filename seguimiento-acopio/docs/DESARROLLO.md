@@ -77,6 +77,7 @@ Docker Desktop y usá la URL y la clave local que informa `npm.cmd run db:start`
 ```powershell
 npm.cmd run dev         # servidor de desarrollo
 npm.cmd run typecheck   # verificación de tipos
+npm.cmd run lint        # reglas de código y de importación entre carpetas
 npm.cmd run build       # typecheck + build de producción
 npm.cmd run preview     # sirve el build
 npm.cmd run db:start    # inicia Supabase local
@@ -86,7 +87,7 @@ npm.cmd run db:push     # publica migraciones en el proyecto remoto vinculado
 npm.cmd run db:types    # regenera src/shared/lib/database.types.ts desde la base LOCAL
 ```
 
-Antes de enviar cambios a GitHub: `npm.cmd run typecheck` y
+Antes de enviar cambios a GitHub: `npm.cmd run lint`, `npm.cmd run typecheck` y
 `npm.cmd run build`.
 
 `db:push` es para publicar migraciones en un proyecto remoto vinculado. No se
