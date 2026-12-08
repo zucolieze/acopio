@@ -35,7 +35,9 @@ prueba está descripta en [SEGURIDAD.md](SEGURIDAD.md).
 
 ## Estado de la configuración remota
 
-La última vez que se revisó (noviembre de 2026): la confirmación de correo
-estaba activada y el registro abierto a cualquiera; el ingreso con Google y el
-SMTP propio todavía no estaban configurados. Verificalo en el panel de Supabase
-antes de dar por buena esta lista.
+En noviembre de 2026 se revisó que la confirmación de correo estaba activada y
+el registro abierto a cualquiera, y que el ingreso con Google y el SMTP propio
+todavía no estaban configurados. El responsable del proyecto confirmó el 8 de
+diciembre de 2026 que no recuerda haber cambiado nada desde entonces. El panel de
+Supabase no se volvió a mirar: se verifica en la revisión final del refactor
+(ver [HOJA-DE-RUTA.md](HOJA-DE-RUTA.md)).

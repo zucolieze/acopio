@@ -39,6 +39,18 @@ antes que una plataforma genérica.
 10. **Validar seguridad y despliegue:** probar RLS y roles con las cuentas de
     prueba y revisar el flujo remoto antes de sumar usuarios del piloto.
 
+## Pendiente para la verificación final
+
+Tareas que se dejan para la última etapa del refactor (Etapa 13), cuando se
+verifica y valida todo:
+
+- **Borrar código sin uso:** `createField` y `updateField` en
+  `features/loads/model/loadsRepository.ts`. El frontend ya no los llama porque
+  el campo se crea solo con el trabajo. Mientras tanto no se renombran en la
+  Etapa 7.
+- **Confirmar la configuración remota** de [ACCESO.md](ACCESO.md) mirando el
+  panel de Supabase: registro abierto, ingreso con Google y SMTP propio.
+
 ## Fuera de alcance
 
 - Mobile-first con botones grandes y formularios cortos sigue siendo la

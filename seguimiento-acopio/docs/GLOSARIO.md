@@ -303,8 +303,8 @@ Archivos: `authRepository.ts` → `repositorioAcceso.ts`, `groupsRepository.ts` 
 | `updateGroup` | `actualizarTrabajo` |
 | `softDeleteGroup` | `eliminarTrabajo` |
 | `fetchGroupActivity` | `obtenerActividadDelTrabajo` |
-| `createField` | `crearCampo` (hoy sin uso: candidato a borrar) |
-| `updateField` | `actualizarCampo` (hoy sin uso: candidato a borrar) |
+| `createField` | no se renombra: se borra en la verificación final (hoy sin uso) |
+| `updateField` | no se renombra: se borra en la verificación final (hoy sin uso) |
 | `createLot` | `crearLote` |
 | `updateLot` | `actualizarLote` |
 | `updateLotDetails` | `actualizarDatosLote` |

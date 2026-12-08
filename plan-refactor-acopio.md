@@ -686,6 +686,12 @@ empaquetada (Trusted Web Activity), y tener claro qué falta para ese hito.
      confirmación antes de implementarla.
 3. No crees cuentas, no subas nada a Play Console ni generes claves de firma:
    eso lo hago yo con los pasos de `docs/PLAY-STORE.md`.
+4. Verificación final del refactor (ver "Pendiente para la verificación final"
+   en `docs/HOJA-DE-RUTA.md`):
+   - Borrá `createField` y `updateField` de
+     `features/loads/model/loadsRepository.ts`: no se usan desde el frontend.
+   - Revisá junto conmigo el panel de Supabase para confirmar el estado de
+     `docs/ACCESO.md` (registro abierto, Google y SMTP propio).
 
 **Terminado cuando:** lint, typecheck y build pasan, el manifest y los íconos
 pasan las verificaciones de instalación de Chrome, `assetlinks.json` se sirve
