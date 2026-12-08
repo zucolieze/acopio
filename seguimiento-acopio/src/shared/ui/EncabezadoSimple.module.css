@@ -1,6 +1,6 @@
 .encabezado {
   display: flex;
-  width: min(100%, 68rem);
+  width: min(100%, var(--ancho-contenido));
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-100);

@@ -14,7 +14,7 @@
   line-height: 1.05;
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 42rem) {
   .panel {
     padding: var(--espacio-110);
   }

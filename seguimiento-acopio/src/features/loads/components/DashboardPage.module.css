@@ -8,7 +8,7 @@
 
 .encabezado {
   display: flex;
-  width: min(100%, 68rem);
+  width: min(100%, var(--ancho-contenido));
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-100);
@@ -52,7 +52,7 @@
 }
 
 .tablero {
-  width: min(100%, 68rem);
+  width: min(100%, var(--ancho-contenido));
   flex: 1;
   margin: 0 auto;
   padding: var(--espacio-075) 0 var(--espacio-150);
@@ -161,7 +161,7 @@
 
 .contexto {
   display: flex;
-  width: min(100%, 68rem);
+  width: min(100%, var(--ancho-contenido));
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-040) var(--espacio-100);
@@ -236,13 +236,11 @@
   margin-bottom: var(--espacio-075);
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 42rem) {
   .pagina {
     padding: var(--espacio-090) var(--espacio-150) 0;
   }
-}
 
-@media (min-width: 42rem) {
   .resumen {
     align-items: center;
     gap: var(--espacio-085);
@@ -250,11 +248,23 @@
   }
 
   .indicador {
+    flex: 0 1 14rem;
     min-width: 11rem;
     padding: var(--espacio-100) var(--espacio-110);
   }
 
   .conexion {
     margin-left: auto;
+  }
+
+  .dato {
+    flex: 0 1 28rem;
+  }
+}
+
+@media (min-width: 42rem) {
+  .eliminados > summary,
+  .dato select {
+    min-height: var(--alto-tactil);
   }
 }

@@ -19,3 +19,9 @@
 .gestion {
   margin: var(--espacio-080) 0;
 }
+
+@media (min-width: 42rem) {
+  .edicion {
+    max-width: var(--ancho-formulario);
+  }
+}

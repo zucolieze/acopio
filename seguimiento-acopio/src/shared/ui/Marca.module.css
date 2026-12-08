@@ -17,3 +17,10 @@
   background: var(--color-verde);
   color: var(--color-blanco);
 }
+
+@media (min-width: 42rem) {
+  .marca {
+    min-width: var(--alto-tactil);
+    min-height: var(--alto-tactil);
+  }
+}

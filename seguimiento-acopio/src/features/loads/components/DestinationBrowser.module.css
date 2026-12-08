@@ -44,12 +44,18 @@
   margin-top: var(--espacio-060);
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 42rem) {
   .filtros {
     grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
   }
 
   .busqueda {
     grid-column: auto;
+  }
+}
+
+@media (min-width: 42rem) {
+  .grupo > summary {
+    min-height: var(--alto-tactil);
   }
 }

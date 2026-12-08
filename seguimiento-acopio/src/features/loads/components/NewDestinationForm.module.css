@@ -1,5 +1,5 @@
 .nuevo {
-  width: min(100%, 35rem);
+  width: min(100%, var(--ancho-formulario));
   margin: var(--espacio-100) auto 0;
   margin-top: 0;
 }

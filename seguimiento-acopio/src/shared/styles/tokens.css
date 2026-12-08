@@ -89,8 +89,13 @@
   --sombra-panel: 0 0.75rem 2rem rgb(23 63 53 / 5%);
   --sombra-tarjeta: 0 0.4rem 1.3rem rgb(23 63 53 / 4%);
 
+  /* Anchos */
+  --ancho-contenido: 68rem;
+  --ancho-formulario: 35rem;
+
   /* Alto de botones */
   --alto-boton-chico: 2.5rem;
   --alto-boton: 3rem;
   --alto-boton-grande: 3.5rem;
+  --alto-tactil: 2.75rem; /* mínimo para tocar con el dedo, desde tablet */
 }

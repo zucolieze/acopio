@@ -77,7 +77,13 @@
   grid-column: 1 / -1;
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 42rem) {
+  .estructura {
+    max-width: var(--ancho-formulario);
+    margin-right: auto;
+    margin-left: auto;
+  }
+
   .crearLote {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -88,16 +94,7 @@
 }
 
 @media (min-width: 42rem) {
-  .contenido {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
-  }
-
-  .contenido > .administracion {
-    grid-column: 1 / -1;
-  }
-
-  .contenido > .crear {
-    align-self: end;
+  .estructura > summary {
+    min-height: var(--alto-tactil);
   }
 }
