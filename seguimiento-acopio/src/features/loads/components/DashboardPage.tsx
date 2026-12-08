@@ -6,7 +6,7 @@ import { EstadoVacio } from '@/shared/ui/EstadoVacio'
 import { Panel } from '@/shared/ui/Panel'
 import type { DestinationType } from '@/shared/lib/database.types'
 import { formatDate, formatKilos } from '@/shared/utils/format'
-import { workLabel, type Membership } from '@/features/groups/types'
+import { workLabel, type Membership } from '@/features/groups'
 import type {
   ChangeAudit,
   Destination,

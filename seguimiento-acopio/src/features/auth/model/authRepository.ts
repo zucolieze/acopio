@@ -5,10 +5,21 @@ import {
   type SupabaseClient,
 } from '@supabase/supabase-js'
 import type { Database } from '@/shared/lib/database.types'
+import { getSupabaseClient } from '@/shared/lib/supabase'
+import { messageFromError } from '@/shared/utils/errors'
 
 type Client = SupabaseClient<Database>
 
 const appUrl = () => window.location.origin
+
+/** Crea el cliente de Supabase; si falta la configuración, devuelve el mensaje de error. */
+export function createClientState(): { client: Client | null; error: string | null } {
+  try {
+    return { client: getSupabaseClient(), error: null }
+  } catch (error) {
+    return { client: null, error: messageFromError(error) }
+  }
+}
 
 export async function fetchProfileName(client: Client, session: Session) {
   const { data, error } = await client

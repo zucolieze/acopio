@@ -193,7 +193,7 @@ export function useLoads(
       setLive(false)
       void client.removeChannel(channel)
     }
-  }, [client, groupId, refresh])
+  }, [client, groupId, pinnedFromGroupKey, refresh])
 
   const createLot = useCallback(async () => {
     if (!client) return
@@ -233,7 +233,7 @@ export function useLoads(
     } finally {
       setBusy('')
     }
-  }, [activeFieldId, client, fields, newLotCereal, newLotName, refresh])
+  }, [activeFieldId, client, fields, newLotCereal, newLotName, refresh, setTab])
 
   const selectLot = useCallback(
     (lotId: string) => {
@@ -298,7 +298,7 @@ export function useLoads(
         setBusy('')
       }
     },
-    [activeLotId, client, groupId, refresh, userId],
+    [activeLotId, client, groupId, refresh, setTab, userId],
   )
 
   const editLot = useCallback(
@@ -461,7 +461,7 @@ export function useLoads(
         setBusy('')
       }
     },
-    [client, refresh],
+    [client, groupId, refresh],
   )
 
   const editLoad = useCallback(

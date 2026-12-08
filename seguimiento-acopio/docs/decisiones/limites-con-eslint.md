@@ -11,4 +11,5 @@ Se verifican con ESLint (`no-restricted-imports`): una feature solo se importa p
 ## Consecuencias
 
 - Las infracciones rompen `npm run lint`.
+- Los imports de tipos de Supabase (`import type`) están permitidos fuera de `model/`: no crean dependencia en tiempo de ejecución.
 - Mover lógica entre features para cumplir una regla se propone antes de hacerse.
