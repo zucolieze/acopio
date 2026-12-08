@@ -62,3 +62,9 @@ button:focus-visible {
   white-space: nowrap;
   clip-path: inset(50%);
 }
+
+@media (min-width: 42rem) {
+  summary {
+    min-height: var(--alto-tactil);
+  }
+}

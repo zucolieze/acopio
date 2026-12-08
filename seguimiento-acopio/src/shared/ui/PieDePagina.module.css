@@ -1,6 +1,6 @@
 .pie {
   display: flex;
-  width: min(100%, 68rem);
+  width: min(100%, var(--ancho-contenido));
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;

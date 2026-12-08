@@ -3,7 +3,7 @@
   gap: var(--espacio-065);
 }
 
-@media (min-width: 65rem) {
+@media (min-width: 64rem) {
   .lista {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;

@@ -101,3 +101,14 @@
 .peligro:hover:not(:disabled) {
   background: #6f2016;
 }
+
+@media (min-width: 42rem) {
+  .chico,
+  .enlace {
+    min-height: var(--alto-tactil);
+  }
+
+  .enlace {
+    min-width: var(--alto-tactil);
+  }
+}

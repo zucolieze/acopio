@@ -171,3 +171,9 @@
     gap: var(--espacio-080);
   }
 }
+
+@media (min-width: 42rem) {
+  .fijar {
+    min-height: var(--alto-tactil);
+  }
+}

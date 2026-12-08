@@ -107,3 +107,10 @@
   font-weight: 650;
   text-align: left;
 }
+
+@media (min-width: 42rem) {
+  .cambiarResponsable,
+  .cerrarResponsable {
+    min-height: var(--alto-tactil);
+  }
+}

@@ -26,3 +26,9 @@
   align-items: center;
   gap: var(--espacio-075);
 }
+
+@media (min-width: 42rem) {
+  .formulario {
+    max-width: var(--ancho-formulario);
+  }
+}

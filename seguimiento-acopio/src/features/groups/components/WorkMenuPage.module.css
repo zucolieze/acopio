@@ -7,7 +7,7 @@
 }
 
 .contenido {
-  width: min(100%, 58rem);
+  width: min(100%, var(--ancho-contenido));
   margin: var(--espacio-050) auto 0;
 }
 
@@ -77,7 +77,7 @@
 }
 
 .tarjeta {
-  width: min(100%, 35rem);
+  width: min(100%, var(--ancho-formulario));
   margin: 0 auto;
 }
 
@@ -105,5 +105,15 @@
 @media (min-width: 42rem) {
   .opciones {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* El formulario de la opción elegida se abre debajo de las tres, no dentro de una columna */
+  .grupo {
+    display: contents;
+  }
+
+  .grupo > .tarjeta {
+    grid-column: 1 / -1;
+    order: 1;
   }
 }
