@@ -4,6 +4,7 @@ import type {
   ChangeAudit,
   Destination,
   DestinationChanges,
+  ExternalLoad,
   Field,
   GroupActivity,
   Load,
@@ -133,6 +134,21 @@ export async function fetchGroupActivity(
     }
   }
 
+  // Si la base todavía no tiene la tabla de descargas ajenas (migración
+  // pendiente), la app sigue funcionando sin ellas.
+  let externalLoads: ExternalLoad[] = []
+  const externalResult = await client
+    .from('external_loads')
+    .select('*')
+    .eq('group_id', groupId)
+    .is('deleted_at', null)
+    .order('date', { ascending: false })
+  if (externalResult.error) {
+    if (!['PGRST205', '42P01'].includes(externalResult.error.code)) throw externalResult.error
+  } else {
+    externalLoads = externalResult.data
+  }
+
   const audits = auditResult.data
   const userIds = [
     ...new Set(
@@ -177,7 +193,63 @@ export async function fetchGroupActivity(
     audits,
     workMembers,
     profileNames,
+    externalLoads,
   }
+}
+
+type ExternalLoadValues = {
+  lotId: string
+  destinationId: string | null
+  countsInDestination: boolean
+  ownerName: string | null
+  kg: number
+  date: string
+}
+
+export async function addExternalLoad(client: Client, values: ExternalLoadValues) {
+  const { error } = await client.from('external_loads').insert({
+    lot_id: values.lotId,
+    destination_id: values.destinationId,
+    counts_in_destination: values.countsInDestination,
+    owner_name: values.ownerName,
+    kg: values.kg,
+    date: values.date,
+  })
+  if (error) throw error
+}
+
+export async function updateExternalLoad(
+  client: Client,
+  externalLoadId: string,
+  values: ExternalLoadValues,
+) {
+  const { data, error } = await client
+    .from('external_loads')
+    .update({
+      lot_id: values.lotId,
+      destination_id: values.destinationId,
+      counts_in_destination: values.countsInDestination,
+      owner_name: values.ownerName,
+      kg: values.kg,
+      date: values.date,
+    })
+    .eq('id', externalLoadId)
+    .select('id')
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('No se encontró la descarga ajena o no tenés permiso para editarla.')
+}
+
+export async function softDeleteExternalLoad(client: Client, externalLoadId: string) {
+  const { data, error } = await client
+    .from('external_loads')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', externalLoadId)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('No se encontró la descarga ajena o ya fue eliminada.')
 }
 
 export async function createField(

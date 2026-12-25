@@ -50,6 +50,12 @@ activo → pesadas → cierre → historial**. Se inspira en el flujo de “Acti
   campos y lotes queda al final del tablero, y el historial de pesadas se
   mantiene plegado inicialmente.
 - Los destinos cerrados y eliminados y sus pesadas permanecen en el historial.
+- **Descargas ajenas:** desde la pestaña Lotes, el observador puede sumar a un
+  lote los kilos que cosechó gente que todavía no usa la app ("Sumar descargas
+  ajenas"). El destino es opcional (activo o cerrado, del mismo cereal) y, si se
+  elige, se decide si los kilos suman también al total del destino o solo al
+  lote. Se puede anotar de quién es la descarga. Se pueden editar y eliminar.
+  Se guardan en la tabla `external_loads` (migración `20261225100000`).
 - El cliente puede consultar destinos y pesadas, pero no cargarlos. RLS aplica
   los permisos en la base de datos; la interfaz por sí sola no es una barrera de
   seguridad.

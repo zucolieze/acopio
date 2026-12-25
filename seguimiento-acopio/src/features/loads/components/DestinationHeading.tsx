@@ -12,6 +12,8 @@ type DestinationHeadingProps = {
   compact?: boolean
   /** Acción en la esquina superior (por ejemplo, el pin). */
   action?: ReactNode
+  /** Kilos de descargas ajenas que suman a este destino. */
+  extraKilos?: number
 }
 
 export function DestinationHeading({
@@ -21,8 +23,9 @@ export function DestinationHeading({
   deleted = false,
   compact = false,
   action,
+  extraKilos = 0,
 }: DestinationHeadingProps) {
-  const total = entries.reduce((sum, entry) => sum + entry.kg, 0)
+  const total = entries.reduce((sum, entry) => sum + entry.kg, 0) + extraKilos
 
   return (
     <div className="destination-heading">

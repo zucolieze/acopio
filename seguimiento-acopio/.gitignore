@@ -6,3 +6,6 @@ supabase/.temp/
 
 # Credenciales de prueba
 CREDENCIALES.local.md
+
+# Respaldos de la base (contienen datos reales: nunca se suben)
+respaldos/
