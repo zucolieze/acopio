@@ -85,23 +85,29 @@ Cómo está armado:
   `descarga.creadoEn`) y las fechas son `Date`. Los números ya vienen convertidos.
 - `features/cargas/model/mapeadores.ts` convierte fila → dominio (`aDestino`,
   `aDescarga`, `aLote`...) y dominio → fila (`deCambiosDestino`, `deCambiosLote`).
-  En `groups`, `fetchMemberships` hace la conversión.
+  En `trabajos`, `obtenerMiembros` hace la conversión.
 - Las funciones públicas de `model/` reciben y devuelven tipos del dominio. Por
-  ejemplo, `updateLoad` recibe una `Date` y es el modelo quien la guarda como
+  ejemplo, `actualizarDescarga` recibe una `Date` y es el modelo quien la guarda como
   texto.
-- **Roles:** el dominio usa `carrero` y `observador`. `shared/lib/mapeoRoles.ts`
-  traduce desde y hacia `proveedor` y `cliente` mientras la base siga con esos
-  valores (hasta la Etapa 8).
+- **Roles:** la base y el dominio usan los mismos valores (`carrero`,
+  `observador` y `admin`), así que no hace falta traducirlos.
 - **Bitácora:** los campos modificados (`cambios`) se traducen a los nombres del
-  dominio (`kg` pasa a `kilos`). Los valores se muestran tal como se guardaron.
+  dominio (`capacidad_kilos` pasa a `capacidadKilos`). Los
+  registros anteriores a la Etapa 8 guardaron las columnas en inglés (`kg`,
+  `capacity_kg`) y el mapeador acepta los dos. Los valores se muestran tal como
+  se guardaron.
+- **Columnas JSON:** `historial_humedad` y `cambios` llegan como `Json` en los
+  tipos generados; el mapeador declara su forma (`FilaEtapaHumedad`,
+  `CambiosBitacora`).
 - Los hooks reciben el cliente con el tipo `ClienteSupabase` (`shared/lib/supabase.ts`)
   y se lo pasan a `model/`.
 
 `npm.cmd run lint` falla si algo fuera de `features/*/model/` y `shared/lib/`
 importa `database.types`.
 
-Cuando la base cambie de nombres (Etapa 8), alcanza con actualizar los
-mapeadores: el resto del código no se entera.
+En la Etapa 8 la base pasó a español y solo cambiaron `model/` y las
+suscripciones de Realtime de los hooks (`useCargas` y `useTrabajos`), que
+nombran la tabla y la columna del filtro.
 
 ## Componentes compartidos (`shared/ui/`)
 
@@ -173,8 +179,7 @@ cargas: `TarjetaDestino`, `ListaDestinos` y `FilaAcciones`.
   `tieneDestinosActivos`, `puedeEditar`).
 - Los archivos `.tsx` y `.module.css` llevan el nombre del componente y los tipos
   de cada feature están en `tipos.ts`.
-- **Lo que no se traduce:** las claves de tablas, columnas y funciones SQL
-  (Etapa 8), las palabras de React y de la API del navegador (`children`,
+- **Lo que no se traduce:** las palabras de React y de la API del navegador (`children`,
   `className`, `userChoice`), y los nombres de las claves que ya están guardadas
   en el navegador de cada persona (`NavegacionGuardada` en `ControladorApp.tsx`),
   porque cambiarlos haría perder la pantalla en la que estaban.
@@ -191,7 +196,7 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 7 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 8 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
@@ -203,9 +208,8 @@ usan CSS Modules (`App.css` ya no existe). Todavía falta:
   features y decide qué pantalla mostrar por estado. `index.html` carga
   `/src/app/main.tsx`.
 - El alias `@/` apunta a `src/` (en `tsconfig.json` y `vite.config.ts`).
-- La base de datos todavía usa nombres en inglés y los roles `proveedor` y
-  `cliente` (Etapa 8). En el frontend solo aparecen dentro de los mapeadores
-  de `model/` y de `shared/lib/mapeoRoles.ts`.
+- La base de datos está en español, con los roles `carrero` y `observador`
+  (Etapa 8).
 - Las pantallas se eligen por estado, sin rutas con URL propia.
 - Los datos del servidor se cargan con estado manual en los hooks.
 

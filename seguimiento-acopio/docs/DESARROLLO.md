@@ -83,16 +83,17 @@ npm.cmd run preview     # sirve el build
 npm.cmd run db:start    # inicia Supabase local
 npm.cmd run db:stop     # detiene Supabase local
 npm.cmd run db:reset    # recrea la base LOCAL (borra los datos locales)
-npm.cmd run db:push     # publica migraciones en el proyecto remoto vinculado
+npm.cmd run db:push     # ojo: con la CLI 3.8 apunta a la base LOCAL (ver DEPLOY.md)
 npm.cmd run db:types    # regenera src/shared/lib/database.types.ts desde la base LOCAL
 ```
 
 Antes de enviar cambios a GitHub: `npm.cmd run lint`, `npm.cmd run typecheck` y
 `npm.cmd run build`.
 
-`db:push` es para publicar migraciones en un proyecto remoto vinculado. No se
-ejecuta sin tener claro el proyecto remoto y sin un backup: ver
-[DEPLOY.md](DEPLOY.md).
+Para publicar migraciones en el proyecto remoto se usa
+`supabase db push --remote`, siempre con respaldo y prueba en seco antes: ver
+[DEPLOY.md](DEPLOY.md). `npm.cmd run db:push` no incluye `--remote`, así que con
+la CLI actual aplica las migraciones en la base local.
 
 ## Migraciones de Supabase local
 
@@ -139,10 +140,15 @@ a mano desde el panel de Supabase. En orden:
 | `20261118100000_reopen_with_new_humidity.sql` | Al reactivar un silo se carga una humedad inicial nueva y se conservan las anteriores |
 | `20261118110000_anyone_can_restore.sql` | Cualquier integrante del trabajo puede restaurar y reactivar destinos (temporal) |
 | `20261225100000_external_loads.sql` | Descargas ajenas: kilos de gente que todavía no usa la app, sobre un lote, con destino y dueño opcionales (hotfix publicado en `main`) |
+| `20261226100000_base_en_espaniol.sql` | Etapa 8: tablas, columnas, funciones, disparadores y políticas en español; roles `carrero` y `observador`; claves del historial de humedad en español; los controles de cereal cuentan las descargas ajenas. Se publica junto con el frontend (ver [DEPLOY.md](DEPLOY.md)) |
+
+Las migraciones anteriores a la Etapa 8 usan los nombres en inglés de entonces
+(por ejemplo `groups` o `loads`, y los roles viejos): son historia y no se
+editan.
 
 El cliente tipado está en `src/shared/lib/supabase.ts` y los tipos en
 `src/shared/lib/database.types.ts` (se regeneran con `npm.cmd run db:types`, con
-la base local iniciada). El acceso a datos está separado por feature en
+la base local iniciada; el archivo es generado y no se edita a mano). El acceso a datos está separado por feature en
 `src/features/acceso/model/`, `src/features/trabajos/model/` y
 `src/features/cargas/model/`.
 

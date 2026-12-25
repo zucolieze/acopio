@@ -171,14 +171,14 @@ export function useCargas(
         {
           event: '*',
           schema: 'public',
-          table: 'destinations',
-          filter: `group_id=eq.${trabajoId}`,
+          table: 'destinos',
+          filter: `trabajo_id=eq.${trabajoId}`,
         },
         () => void recargar().catch(() => undefined),
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'loads' },
+        { event: '*', schema: 'public', table: 'descargas' },
         () => void recargar().catch(() => undefined),
       )
       .on(
@@ -186,19 +186,19 @@ export function useCargas(
         {
           event: '*',
           schema: 'public',
-          table: 'change_audit',
-          filter: `group_id=eq.${trabajoId}`,
+          table: 'bitacora_cambios',
+          filter: `trabajo_id=eq.${trabajoId}`,
         },
         () => void recargar().catch(() => undefined),
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'lots' },
+        { event: '*', schema: 'public', table: 'lotes' },
         () => void recargar().catch(() => undefined),
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'fields' },
+        { event: '*', schema: 'public', table: 'campos' },
         () => void recargar().catch(() => undefined),
       )
       .on(
@@ -206,8 +206,8 @@ export function useCargas(
         {
           event: '*',
           schema: 'public',
-          table: 'external_loads',
-          filter: `group_id=eq.${trabajoId}`,
+          table: 'descargas_ajenas',
+          filter: `trabajo_id=eq.${trabajoId}`,
         },
         () => void recargar().catch(() => undefined),
       )

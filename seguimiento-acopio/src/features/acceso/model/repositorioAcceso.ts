@@ -23,14 +23,14 @@ export function crearEstadoConexion(): { conexion: Conexion | null; error: strin
 
 export async function obtenerNombrePerfil(conexion: Conexion, sesion: Session) {
   const { data: datos, error } = await conexion
-    .from('profiles')
-    .select('full_name')
+    .from('perfiles')
+    .select('nombre_completo')
     .eq('id', sesion.user.id)
     .maybeSingle()
 
   if (error) throw error
 
-  const nombreGuardado = datos?.full_name?.trim() || null
+  const nombreGuardado = datos?.nombre_completo?.trim() || null
   return {
     nombreGuardado,
     displayName:
@@ -47,8 +47,8 @@ export async function guardarNombrePerfil(
   nombreCompleto: string,
 ) {
   const { error } = await conexion
-    .from('profiles')
-    .update({ full_name: nombreCompleto })
+    .from('perfiles')
+    .update({ nombre_completo: nombreCompleto })
     .eq('id', usuarioId)
 
   if (error) throw error

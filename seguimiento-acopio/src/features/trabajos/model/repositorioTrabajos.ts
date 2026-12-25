@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/shared/lib/database.types'
-import { aRol, aRolEnBase } from '@/shared/lib/mapeoRoles'
 import type { RolIntegrante } from '@/shared/types/dominio'
 import { formatearPeriodo } from '@/shared/utils/formato'
 import type { Miembro } from '../tipos'
@@ -12,40 +11,40 @@ export async function obtenerMiembros(
   usuarioId: string,
 ): Promise<Miembro[]> {
   const { data: filasIntegrantes, error: errorIntegrantes } = await conexion
-    .from('members')
-    .select('group_id, role')
-    .eq('user_id', usuarioId)
+    .from('integrantes')
+    .select('trabajo_id, rol')
+    .eq('usuario_id', usuarioId)
 
   if (errorIntegrantes) throw errorIntegrantes
   if (filasIntegrantes.length === 0) return []
 
   const { data: trabajos, error: errorTrabajos } = await conexion
-    .from('groups')
-    .select('id, name, invite_code, deleted_at, created_at, archived_at')
-    .in('id', filasIntegrantes.map((integrante) => integrante.group_id))
+    .from('trabajos')
+    .select('id, nombre, codigo_invitacion, eliminado_en, creado_en, archivado_en')
+    .in('id', filasIntegrantes.map((integrante) => integrante.trabajo_id))
 
   if (errorTrabajos) throw errorTrabajos
 
   const trabajosPorId = new Map(trabajos.map((trabajo) => [trabajo.id, trabajo]))
   return filasIntegrantes.flatMap((integrante) => {
-    const trabajo = trabajosPorId.get(integrante.group_id)
-    return trabajo && trabajo.deleted_at === null
+    const trabajo = trabajosPorId.get(integrante.trabajo_id)
+    return trabajo && trabajo.eliminado_en === null
       ? [{
           trabajoId: trabajo.id,
-          nombreTrabajo: trabajo.name,
-          periodo: formatearPeriodo(trabajo.created_at),
-          codigoInvitacion: trabajo.invite_code,
-          rol: aRol(integrante.role),
-          archivado: trabajo.archived_at !== null,
+          nombreTrabajo: trabajo.nombre,
+          periodo: formatearPeriodo(trabajo.creado_en),
+          codigoInvitacion: trabajo.codigo_invitacion,
+          rol: integrante.rol,
+          archivado: trabajo.archivado_en !== null,
         }]
       : []
   })
 }
 
 export async function archivarTrabajo(conexion: Conexion, trabajoId: string, archivado: boolean) {
-  const { error } = await conexion.rpc('set_group_archived', {
-    p_group_id: trabajoId,
-    p_archived: archivado,
+  const { error } = await conexion.rpc('archivar_trabajo', {
+    p_trabajo_id: trabajoId,
+    p_archivado: archivado,
   })
   if (error) throw error
 }
@@ -55,9 +54,9 @@ export async function crearTrabajo(
   nombre: string,
   rol: RolIntegrante,
 ) {
-  const { data: datos, error } = await conexion.rpc('create_group', {
-    p_name: nombre,
-    p_role: aRolEnBase(rol),
+  const { data: datos, error } = await conexion.rpc('crear_trabajo', {
+    p_nombre: nombre,
+    p_rol: rol,
   })
 
   if (error) throw error
@@ -70,9 +69,9 @@ export async function unirseATrabajo(
   codigoInvitacion: string,
   rol: RolIntegrante,
 ) {
-  const { data: datos, error } = await conexion.rpc('join_group', {
-    p_invite_code: codigoInvitacion,
-    p_role: aRolEnBase(rol),
+  const { data: datos, error } = await conexion.rpc('unirse_a_trabajo', {
+    p_codigo_invitacion: codigoInvitacion,
+    p_rol: rol,
   })
 
   if (error) throw error
@@ -86,8 +85,8 @@ export async function actualizarTrabajo(
   nombre: string,
 ) {
   const { data: datos, error } = await conexion
-    .from('groups')
-    .update({ name: nombre })
+    .from('trabajos')
+    .update({ nombre })
     .eq('id', trabajoId)
     .select('id')
     .maybeSingle()
@@ -97,10 +96,10 @@ export async function actualizarTrabajo(
 
 export async function eliminarTrabajo(conexion: Conexion, trabajoId: string) {
   const { data: datos, error } = await conexion
-    .from('groups')
-    .update({ deleted_at: new Date().toISOString() })
+    .from('trabajos')
+    .update({ eliminado_en: new Date().toISOString() })
     .eq('id', trabajoId)
-    .is('deleted_at', null)
+    .is('eliminado_en', null)
     .select('id')
     .maybeSingle()
   if (error) throw error

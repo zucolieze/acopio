@@ -50,6 +50,18 @@ verifica y valida todo:
   Etapa 7.
 - **Confirmar la configuración remota** de [ACCESO.md](ACCESO.md) mirando el
   panel de Supabase: registro abierto, ingreso con Google y SMTP propio.
+- **Nombres de los canales de Realtime:** `group-activity-<id>` (en
+  `useCargas`) y `group-memberships-<id>` (en `useTrabajos`) siguen en inglés.
+  Son etiquetas del cliente, no de la base: se pasan a español sin migración.
+- **Script `db:push`:** con la CLI 3.8, `supabase db push` sin `--remote` apunta
+  a la base local, así que `npm.cmd run db:push` no publica nada. Decidir si se
+  borra o se renombra (por ejemplo `db:push:local`) para que nadie crea que
+  publica en el remoto. El remoto se publica a mano siguiendo
+  [DEPLOY.md](DEPLOY.md).
+- **Publicar la base en español (Etapa 8)** junto con la integración del
+  refactor en `main`, siguiendo [DEPLOY.md](DEPLOY.md): la migración
+  `20261226100000_base_en_espaniol.sql` deja sin funcionar al frontend
+  anterior.
 
 ## Fuera de alcance
 
