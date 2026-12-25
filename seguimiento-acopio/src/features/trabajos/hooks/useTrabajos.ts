@@ -50,7 +50,7 @@ export function useTrabajos(conexion: Conexion | null, usuarioId: string | undef
       .channel(`group-memberships-${usuarioId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'groups' },
+        { event: '*', schema: 'public', table: 'trabajos' },
         () => void recargar().catch(() => undefined),
       )
       .subscribe()

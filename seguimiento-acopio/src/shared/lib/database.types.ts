@@ -1,193 +1,677 @@
-export type MemberRole = 'proveedor' | 'cliente' | 'admin'
-export type DestinationType = 'camion' | 'silo' | 'silobolsa'
-export type DestinationStatus = 'activo' | 'cerrado'
-
-type TableDefinition<
-  Row,
-  Required extends keyof Row = never,
-  InsertOverrides extends Partial<Row> = {},
-> = {
-  Row: Row
-  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>> & InsertOverrides
-  Update: Partial<Row>
-  Relationships: []
-}
-
-type Profile = {
-  id: string
-  full_name: string | null
-  updated_at: string
-}
-
-type Group = {
-  id: string
-  name: string
-  invite_code: string
-  created_by: string | null
-  created_at: string
-  deleted_at: string | null
-  archived_at: string | null
-}
-
-type Season = {
-  id: string
-  group_id: string
-  name: string
-  year: number
-  created_at: string
-}
-
-type Field = {
-  id: string
-  group_id: string
-  season_id: string
-  name: string
-  created_at: string
-}
-
-type Lot = {
-  id: string
-  field_id: string
-  name: string
-  cereal: string | null
-  hectares: number | null
-  created_at: string
-  deleted_at: string | null
-}
-
-type Member = {
-  id: string
-  group_id: string
-  user_id: string
-  role: MemberRole
-  created_at: string
-}
-
-export type HumiditySession = {
-  opening: number | null
-  opening_at: string | null
-  closing: number | null
-  closing_at: string | null
-  closed_at: string | null
-}
-
-type Destination = {
-  id: string
-  group_id: string
-  pinned: boolean
-  closed_from_group_id: string | null
-  humidity_history: HumiditySession[]
-  destination_type: DestinationType
-  name: string
-  status: DestinationStatus
-  created_by: string | null
-  created_at: string
-  closed_at: string | null
-  lot_id: string
-  capacity_kg: number | null
-  opening_humidity: number | null
-  opening_humidity_at: string | null
-  closing_humidity: number | null
-  closing_humidity_at: string | null
-  deleted_at: string | null
-}
-
-type Load = {
-  id: string
-  destination_id: string
-  lot_id: string
-  date: string
-  kg: number
-  created_by: string | null
-  created_at: string
-  deleted_at: string | null
-}
-
-type ExternalLoad = {
-  id: string
-  group_id: string
-  lot_id: string
-  destination_id: string | null
-  counts_in_destination: boolean
-  owner_name: string | null
-  kg: number
-  date: string
-  created_by: string | null
-  created_at: string
-  deleted_at: string | null
-}
-
-type ChangeAudit = {
-  id: string
-  group_id: string
-  destination_id: string | null
-  entity_type: 'trabajo' | 'campo' | 'lote' | 'destino' | 'carga'
-  entity_id: string
-  action: 'editar' | 'eliminar'
-  actor_id: string | null
-  occurred_at: string
-  changes: Record<string, { antes: unknown; despues: unknown }>
-  kg_delta: number | null
-}
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  public: {
+  "graphql_public": {
     Tables: {
-      profiles: TableDefinition<Profile, 'id'>
-      groups: TableDefinition<Group, 'name'>
-      members: TableDefinition<Member, 'group_id' | 'user_id' | 'role'>
-      seasons: TableDefinition<Season, 'group_id' | 'name' | 'year'>
-      fields: TableDefinition<Field, 'group_id' | 'season_id' | 'name'>
-      lots: TableDefinition<
-        Lot,
-        'field_id' | 'name',
-        { cereal: string | null }
-      >
-      destinations: TableDefinition<
-        Destination,
-        'group_id' | 'destination_type' | 'name' | 'lot_id',
-        { created_by: string }
-      >
-      loads: TableDefinition<
-        Load,
-        'destination_id' | 'kg',
-        { created_by: string }
-      >
-      external_loads: TableDefinition<ExternalLoad, 'lot_id' | 'kg'>
-      change_audit: TableDefinition<ChangeAudit, 'group_id' | 'entity_type' | 'entity_id' | 'action' | 'changes'>
+      [_ in never]: never
     }
-    Views: Record<string, never>
+    Views: {
+      [_ in never]: never
+    }
     Functions: {
-      create_group: {
-        Args: { p_name: string; p_role?: MemberRole }
-        Returns: string
-      }
-      join_group: {
-        Args: { p_invite_code: string; p_role: MemberRole }
-        Returns: string
-      }
-      restore_destination: {
-        Args: { p_destination_id: string }
-        Returns: undefined
-      }
-      set_group_archived: {
-        Args: { p_group_id: string; p_archived: boolean }
-        Returns: undefined
-      }
-      reopen_destination: {
-        Args: { p_destination_id: string; p_opening_humidity?: number | null }
-        Returns: undefined
-      }
-      set_load_attribution: {
-        Args: { p_load_id: string; p_created_by: string | null }
-        Returns: undefined
+      "graphql":
+      {
+        Args: { "extensions"?: Json, "operationName"?: string, "query"?: string, "variables"?: Json }; Returns: Json
       }
     }
     Enums: {
-      member_role: MemberRole
-      destination_type: DestinationType
-      destination_status: DestinationStatus
+      [_ in never]: never
     }
-    CompositeTypes: Record<string, never>
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  },
+  "public": {
+    Tables: {
+      "bitacora_cambios": {
+        Row: {
+          "accion": string,
+          "actor_id": string | null,
+          "cambios": NonNullable<Json>,
+          "destino_id": string | null,
+          "diferencia_kilos": number | null,
+          "entidad_id": string,
+          "id": string,
+          "ocurrio_en": string,
+          "tipo_entidad": string,
+          "trabajo_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "accion": string,
+          "actor_id"?: string | null,
+          "cambios": NonNullable<Json>,
+          "destino_id"?: string | null,
+          "diferencia_kilos"?: number | null,
+          "entidad_id": string,
+          "id"?: string,
+          "ocurrio_en"?: string,
+          "tipo_entidad": string,
+          "trabajo_id": string
+        }
+        Update: {
+          "accion"?: string,
+          "actor_id"?: string | null,
+          "cambios"?: NonNullable<Json>,
+          "destino_id"?: string | null,
+          "diferencia_kilos"?: number | null,
+          "entidad_id"?: string,
+          "id"?: string,
+          "ocurrio_en"?: string,
+          "tipo_entidad"?: string,
+          "trabajo_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bitacora_cambios_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "campanias": {
+        Row: {
+          "anio": number,
+          "creado_en": string,
+          "id": string,
+          "nombre": string,
+          "trabajo_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "anio": number,
+          "creado_en"?: string,
+          "id"?: string,
+          "nombre": string,
+          "trabajo_id": string
+        }
+        Update: {
+          "anio"?: number,
+          "creado_en"?: string,
+          "id"?: string,
+          "nombre"?: string,
+          "trabajo_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campanias_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "campos": {
+        Row: {
+          "campania_id": string,
+          "creado_en": string,
+          "id": string,
+          "nombre": string,
+          "trabajo_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "campania_id": string,
+          "creado_en"?: string,
+          "id"?: string,
+          "nombre": string,
+          "trabajo_id": string
+        }
+        Update: {
+          "campania_id"?: string,
+          "creado_en"?: string,
+          "id"?: string,
+          "nombre"?: string,
+          "trabajo_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campos_campania_id_trabajo_id_fkey"
+            columns: ["campania_id", "trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "campanias"
+            referencedColumns: ["id", "trabajo_id"]
+          }
+        ]
+      },
+      "descargas": {
+        Row: {
+          "creado_en": string,
+          "creado_por": string | null,
+          "destino_id": string,
+          "eliminado_en": string | null,
+          "fecha": string,
+          "id": string,
+          "kilos": number,
+          "lote_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "destino_id": string,
+          "eliminado_en"?: string | null,
+          "fecha"?: string,
+          "id"?: string,
+          "kilos": number,
+          "lote_id": string
+        }
+        Update: {
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "destino_id"?: string,
+          "eliminado_en"?: string | null,
+          "fecha"?: string,
+          "id"?: string,
+          "kilos"?: number,
+          "lote_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "descargas_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "destinos"
+            referencedColumns: ["id"]
+          }, {
+            foreignKeyName: "descargas_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "lotes"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "descargas_ajenas": {
+        Row: {
+          "creado_en": string,
+          "creado_por": string | null,
+          "destino_id": string | null,
+          "duenio": string | null,
+          "eliminado_en": string | null,
+          "fecha": string,
+          "id": string,
+          "kilos": number,
+          "lote_id": string,
+          "suma_al_destino": boolean,
+          "trabajo_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "destino_id"?: string | null,
+          "duenio"?: string | null,
+          "eliminado_en"?: string | null,
+          "fecha"?: string,
+          "id"?: string,
+          "kilos": number,
+          "lote_id": string,
+          "suma_al_destino"?: boolean,
+          "trabajo_id": string
+        }
+        Update: {
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "destino_id"?: string | null,
+          "duenio"?: string | null,
+          "eliminado_en"?: string | null,
+          "fecha"?: string,
+          "id"?: string,
+          "kilos"?: number,
+          "lote_id"?: string,
+          "suma_al_destino"?: boolean,
+          "trabajo_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "descargas_ajenas_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "destinos"
+            referencedColumns: ["id"]
+          }, {
+            foreignKeyName: "descargas_ajenas_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "lotes"
+            referencedColumns: ["id"]
+          }, {
+            foreignKeyName: "descargas_ajenas_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "destinos": {
+        Row: {
+          "capacidad_kilos": number | null,
+          "cerrado_desde_trabajo_id": string | null,
+          "cerrado_en": string | null,
+          "creado_en": string,
+          "creado_por": string | null,
+          "eliminado_en": string | null,
+          "estado": Database["public"]['Enums']["estado_destino"],
+          "fijado": boolean,
+          "historial_humedad": NonNullable<Json>,
+          "humedad_cierre": number | null,
+          "humedad_cierre_en": string | null,
+          "humedad_inicial": number | null,
+          "humedad_inicial_en": string | null,
+          "id": string,
+          "lote_id": string,
+          "nombre": string,
+          "tipo": Database["public"]['Enums']["tipo_destino"],
+          "trabajo_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "capacidad_kilos"?: number | null,
+          "cerrado_desde_trabajo_id"?: string | null,
+          "cerrado_en"?: string | null,
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "eliminado_en"?: string | null,
+          "estado"?: Database["public"]['Enums']["estado_destino"],
+          "fijado"?: boolean,
+          "historial_humedad"?: NonNullable<Json>,
+          "humedad_cierre"?: number | null,
+          "humedad_cierre_en"?: string | null,
+          "humedad_inicial"?: number | null,
+          "humedad_inicial_en"?: string | null,
+          "id"?: string,
+          "lote_id": string,
+          "nombre": string,
+          "tipo": Database["public"]['Enums']["tipo_destino"],
+          "trabajo_id": string
+        }
+        Update: {
+          "capacidad_kilos"?: number | null,
+          "cerrado_desde_trabajo_id"?: string | null,
+          "cerrado_en"?: string | null,
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "eliminado_en"?: string | null,
+          "estado"?: Database["public"]['Enums']["estado_destino"],
+          "fijado"?: boolean,
+          "historial_humedad"?: NonNullable<Json>,
+          "humedad_cierre"?: number | null,
+          "humedad_cierre_en"?: string | null,
+          "humedad_inicial"?: number | null,
+          "humedad_inicial_en"?: string | null,
+          "id"?: string,
+          "lote_id"?: string,
+          "nombre"?: string,
+          "tipo"?: Database["public"]['Enums']["tipo_destino"],
+          "trabajo_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "destinos_cerrado_desde_trabajo_id_fkey"
+            columns: ["cerrado_desde_trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }, {
+            foreignKeyName: "destinos_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "lotes"
+            referencedColumns: ["id"]
+          }, {
+            foreignKeyName: "destinos_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "integrantes": {
+        Row: {
+          "creado_en": string,
+          "id": string,
+          "rol": Database["public"]['Enums']["rol_integrante"],
+          "trabajo_id": string,
+          "usuario_id": string
+        }
+        ComputedFields: never
+        Insert: {
+          "creado_en"?: string,
+          "id"?: string,
+          "rol": Database["public"]['Enums']["rol_integrante"],
+          "trabajo_id": string,
+          "usuario_id": string
+        }
+        Update: {
+          "creado_en"?: string,
+          "id"?: string,
+          "rol"?: Database["public"]['Enums']["rol_integrante"],
+          "trabajo_id"?: string,
+          "usuario_id"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integrantes_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "lotes": {
+        Row: {
+          "campo_id": string,
+          "cereal": string | null,
+          "creado_en": string,
+          "eliminado_en": string | null,
+          "hectareas": number | null,
+          "id": string,
+          "nombre": string
+        }
+        ComputedFields: never
+        Insert: {
+          "campo_id": string,
+          "cereal"?: string | null,
+          "creado_en"?: string,
+          "eliminado_en"?: string | null,
+          "hectareas"?: number | null,
+          "id"?: string,
+          "nombre": string
+        }
+        Update: {
+          "campo_id"?: string,
+          "cereal"?: string | null,
+          "creado_en"?: string,
+          "eliminado_en"?: string | null,
+          "hectareas"?: number | null,
+          "id"?: string,
+          "nombre"?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lotes_campo_id_fkey"
+            columns: ["campo_id"]
+            isOneToOne: false
+            referencedRelation: "campos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "perfiles": {
+        Row: {
+          "actualizado_en": string,
+          "id": string,
+          "nombre_completo": string | null
+        }
+        ComputedFields: never
+        Insert: {
+          "actualizado_en"?: string,
+          "id": string,
+          "nombre_completo"?: string | null
+        }
+        Update: {
+          "actualizado_en"?: string,
+          "id"?: string,
+          "nombre_completo"?: string | null
+        }
+        Relationships: [
+
+        ]
+      },
+      "trabajos": {
+        Row: {
+          "archivado_en": string | null,
+          "codigo_invitacion": string,
+          "creado_en": string,
+          "creado_por": string | null,
+          "eliminado_en": string | null,
+          "id": string,
+          "nombre": string
+        }
+        ComputedFields: never
+        Insert: {
+          "archivado_en"?: string | null,
+          "codigo_invitacion": string,
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "eliminado_en"?: string | null,
+          "id"?: string,
+          "nombre": string
+        }
+        Update: {
+          "archivado_en"?: string | null,
+          "codigo_invitacion"?: string,
+          "creado_en"?: string,
+          "creado_por"?: string | null,
+          "eliminado_en"?: string | null,
+          "id"?: string,
+          "nombre"?: string
+        }
+        Relationships: [
+
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      "archivar_trabajo":
+      {
+        Args: { "p_archivado": boolean, "p_trabajo_id": string }; Returns: undefined
+      },
+      "asegurar_estructura_inicial_trabajo":
+      {
+        Args: { "p_trabajo_id": string }; Returns: undefined
+      },
+      "asignar_responsable_descarga":
+      {
+        Args: { "p_creado_por": string, "p_descarga_id": string }; Returns: undefined
+      },
+      "crear_trabajo":
+      {
+        Args: { "p_nombre": string, "p_rol"?: Database["public"]['Enums']["rol_integrante"] }; Returns: string
+      },
+      "destino_tiene_cereal_mezclado":
+      {
+        Args: { "p_destino_id": string, "p_lote_extra_id": string }; Returns: boolean
+      },
+      "destino_tiene_mis_lotes":
+      {
+        Args: { "p_destino_id": string }; Returns: boolean
+      },
+      "es_admin_de_prueba":
+      {
+        Args: Record<PropertyKey, never>; Returns: boolean
+      },
+      "es_integrante_del_trabajo":
+      {
+        Args: { "p_trabajo_id": string }; Returns: boolean
+      },
+      "es_integrante_del_trabajo_del_lote":
+      {
+        Args: { "p_lote_id": string }; Returns: boolean
+      },
+      "lote_usado_en_mis_destinos":
+      {
+        Args: { "p_lote_id": string }; Returns: boolean
+      },
+      "puede_agregar_descarga":
+      {
+        Args: { "p_destino_id": string }; Returns: boolean
+      },
+      "puede_ver_perfil":
+      {
+        Args: { "p_perfil_id": string }; Returns: boolean
+      },
+      "reactivar_destino":
+      {
+        Args: { "p_destino_id": string, "p_humedad_inicial"?: number }; Returns: undefined
+      },
+      "restaurar_destino":
+      {
+        Args: { "p_destino_id": string }; Returns: undefined
+      },
+      "tiene_rol_para_campo":
+      {
+        Args: { "p_campo_id": string, "p_rol": Database["public"]['Enums']["rol_integrante"] }; Returns: boolean
+      },
+      "tiene_rol_para_destino":
+      {
+        Args: { "p_destino_id": string, "p_rol": Database["public"]['Enums']["rol_integrante"] }; Returns: boolean
+      },
+      "tiene_rol_para_lote":
+      {
+        Args: { "p_lote_id": string, "p_rol": Database["public"]['Enums']["rol_integrante"] }; Returns: boolean
+      },
+      "tiene_rol_para_trabajo":
+      {
+        Args: { "p_rol": Database["public"]['Enums']["rol_integrante"], "p_trabajo_id": string }; Returns: boolean
+      },
+      "trabajo_del_lote":
+      {
+        Args: { "p_lote_id": string }; Returns: string
+      },
+      "trabajo_esta_activo":
+      {
+        Args: { "p_trabajo_id": string }; Returns: boolean
+      },
+      "unirse_a_trabajo":
+      {
+        Args: { "p_codigo_invitacion": string, "p_rol": Database["public"]['Enums']["rol_integrante"] }; Returns: string
+      }
+    }
+    Enums: {
+      "estado_destino": "activo" | "cerrado",
+      "rol_integrante": "carrero" | "observador" | "admin",
+      "tipo_destino": "camion" | "silo" | "silobolsa"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+  | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+  ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+  : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+  ? R
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+    Row: infer R
+  }
+  ? R
+  : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+    Insert: infer I
+  }
+  ? I
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Insert: infer I
+  }
+  ? I
+  : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+    Update: infer U
+  }
+  ? U
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Update: infer U
+  }
+  ? U
+  : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+  | keyof DefaultSchema["Enums"]
+  | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+  : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+  | keyof DefaultSchema["CompositeTypes"]
+  | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+  : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+    Enums: {
+    }
+  },
+  "public": {
+    Enums: {
+      "estado_destino": ["activo", "cerrado"], "rol_integrante": ["carrero", "observador", "admin"], "tipo_destino": ["camion", "silo", "silobolsa"]
+    }
+  }
+} as const

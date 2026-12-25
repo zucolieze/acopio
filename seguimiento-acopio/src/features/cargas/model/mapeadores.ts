@@ -1,5 +1,4 @@
 import type { Database } from '@/shared/lib/database.types'
-import { aRol } from '@/shared/lib/mapeoRoles'
 import type {
   CambiosDestino,
   CambiosLote,
@@ -16,13 +15,24 @@ import type {
 
 // Filas de la base: no salen de model/.
 type Tablas = Database['public']['Tables']
-export type FilaCampo = Tablas['fields']['Row']
-export type FilaLote = Tablas['lots']['Row']
-export type FilaDestino = Tablas['destinations']['Row']
-export type FilaDescarga = Tablas['loads']['Row']
-export type FilaBitacora = Tablas['change_audit']['Row']
-export type FilaDescargaAjena = Tablas['external_loads']['Row']
-export type FilaIntegrante = Pick<Tablas['members']['Row'], 'user_id' | 'role'>
+export type FilaCampo = Tablas['campos']['Row']
+export type FilaLote = Tablas['lotes']['Row']
+export type FilaDestino = Tablas['destinos']['Row']
+export type FilaDescarga = Tablas['descargas']['Row']
+export type FilaBitacora = Tablas['bitacora_cambios']['Row']
+export type FilaDescargaAjena = Tablas['descargas_ajenas']['Row']
+export type FilaIntegrante = Pick<Tablas['integrantes']['Row'], 'usuario_id' | 'rol'>
+
+// Columnas JSON: cada etapa de `destinos.historial_humedad` y los cambios de
+// `bitacora_cambios.cambios`.
+type FilaEtapaHumedad = {
+  inicial?: number | null
+  inicial_en?: string | null
+  cierre?: number | null
+  cierre_en?: string | null
+  cerrado_en?: string | null
+}
+type CambiosBitacora = Record<string, { antes: unknown; despues: unknown }>
 
 const aFecha = (valor: string) => new Date(valor)
 const aFechaOpcional = (valor: string | null | undefined) =>
@@ -32,112 +42,139 @@ const aTexto = (fecha: Date | null) => (fecha === null ? null : fecha.toISOStrin
 export function aCampo(fila: FilaCampo): Campo {
   return {
     id: fila.id,
-    trabajoId: fila.group_id,
-    campaniaId: fila.season_id,
-    nombre: fila.name,
-    creadoEn: aFecha(fila.created_at),
+    trabajoId: fila.trabajo_id,
+    campaniaId: fila.campania_id,
+    nombre: fila.nombre,
+    creadoEn: aFecha(fila.creado_en),
   }
 }
 
 export function aLote(fila: FilaLote): Lote {
   return {
     id: fila.id,
-    campoId: fila.field_id,
-    nombre: fila.name,
+    campoId: fila.campo_id,
+    nombre: fila.nombre,
     cereal: fila.cereal,
-    hectareas: fila.hectares,
-    creadoEn: aFecha(fila.created_at),
-    eliminadoEn: aFechaOpcional(fila.deleted_at),
+    hectareas: fila.hectareas,
+    creadoEn: aFecha(fila.creado_en),
+    eliminadoEn: aFechaOpcional(fila.eliminado_en),
   }
 }
 
-function aEtapaHumedad(fila: Database['public']['Tables']['destinations']['Row']['humidity_history'][number]): EtapaHumedad {
+function aEtapaHumedad(fila: FilaEtapaHumedad): EtapaHumedad {
   return {
-    inicial: fila.opening ?? null,
-    inicialEn: aFechaOpcional(fila.opening_at),
-    cierre: fila.closing ?? null,
-    cierreEn: aFechaOpcional(fila.closing_at),
-    cerradoEn: aFechaOpcional(fila.closed_at),
+    inicial: fila.inicial ?? null,
+    inicialEn: aFechaOpcional(fila.inicial_en),
+    cierre: fila.cierre ?? null,
+    cierreEn: aFechaOpcional(fila.cierre_en),
+    cerradoEn: aFechaOpcional(fila.cerrado_en),
   }
 }
 
 export function aDestino(fila: FilaDestino): Destino {
   return {
     id: fila.id,
-    trabajoId: fila.group_id,
-    fijado: fila.pinned,
-    cerradoDesdeTrabajoId: fila.closed_from_group_id,
-    historialHumedad: (fila.humidity_history ?? []).map(aEtapaHumedad),
-    tipo: fila.destination_type,
-    nombre: fila.name,
-    estado: fila.status,
-    creadoPor: fila.created_by,
-    creadoEn: aFecha(fila.created_at),
-    cerradoEn: aFechaOpcional(fila.closed_at),
-    loteId: fila.lot_id,
-    capacidadKilos: fila.capacity_kg,
-    humedadInicial: fila.opening_humidity,
-    humedadInicialEn: aFechaOpcional(fila.opening_humidity_at),
-    humedadCierre: fila.closing_humidity,
-    humedadCierreEn: aFechaOpcional(fila.closing_humidity_at),
-    eliminadoEn: aFechaOpcional(fila.deleted_at),
+    trabajoId: fila.trabajo_id,
+    fijado: fila.fijado,
+    cerradoDesdeTrabajoId: fila.cerrado_desde_trabajo_id,
+    historialHumedad: ((fila.historial_humedad ?? []) as FilaEtapaHumedad[]).map(aEtapaHumedad),
+    tipo: fila.tipo,
+    nombre: fila.nombre,
+    estado: fila.estado,
+    creadoPor: fila.creado_por,
+    creadoEn: aFecha(fila.creado_en),
+    cerradoEn: aFechaOpcional(fila.cerrado_en),
+    loteId: fila.lote_id,
+    capacidadKilos: fila.capacidad_kilos,
+    humedadInicial: fila.humedad_inicial,
+    humedadInicialEn: aFechaOpcional(fila.humedad_inicial_en),
+    humedadCierre: fila.humedad_cierre,
+    humedadCierreEn: aFechaOpcional(fila.humedad_cierre_en),
+    eliminadoEn: aFechaOpcional(fila.eliminado_en),
   }
 }
 
 export function aDescarga(fila: FilaDescarga): Descarga {
   return {
     id: fila.id,
-    destinoId: fila.destination_id,
-    loteId: fila.lot_id,
-    fecha: aFecha(fila.date),
-    kilos: fila.kg,
-    creadoPor: fila.created_by,
-    creadoEn: aFecha(fila.created_at),
-    eliminadoEn: aFechaOpcional(fila.deleted_at),
+    destinoId: fila.destino_id,
+    loteId: fila.lote_id,
+    fecha: aFecha(fila.fecha),
+    kilos: fila.kilos,
+    creadoPor: fila.creado_por,
+    creadoEn: aFecha(fila.creado_en),
+    eliminadoEn: aFechaOpcional(fila.eliminado_en),
   }
 }
 
 export function aDescargaAjena(fila: FilaDescargaAjena): DescargaAjena {
   return {
     id: fila.id,
-    trabajoId: fila.group_id,
-    loteId: fila.lot_id,
-    destinoId: fila.destination_id,
-    sumaAlDestino: fila.counts_in_destination,
-    duenio: fila.owner_name,
-    kilos: fila.kg,
-    fecha: aFecha(fila.date),
-    creadoPor: fila.created_by,
-    creadoEn: aFecha(fila.created_at),
-    eliminadoEn: aFechaOpcional(fila.deleted_at),
+    trabajoId: fila.trabajo_id,
+    loteId: fila.lote_id,
+    destinoId: fila.destino_id,
+    sumaAlDestino: fila.suma_al_destino,
+    duenio: fila.duenio,
+    kilos: fila.kilos,
+    fecha: aFecha(fila.fecha),
+    creadoPor: fila.creado_por,
+    creadoEn: aFecha(fila.creado_en),
+    eliminadoEn: aFechaOpcional(fila.eliminado_en),
   }
 }
 
-// El orden de los campos es el mismo que envía el hotfix de main.
 export function deValoresDescargaAjena(valores: ValoresDescargaAjena) {
   return {
-    lot_id: valores.loteId,
-    destination_id: valores.destinoId,
-    counts_in_destination: valores.sumaAlDestino,
-    owner_name: valores.duenio,
-    kg: valores.kilos,
-    date: valores.fecha.toISOString(),
+    lote_id: valores.loteId,
+    destino_id: valores.destinoId,
+    suma_al_destino: valores.sumaAlDestino,
+    duenio: valores.duenio,
+    kilos: valores.kilos,
+    fecha: valores.fecha.toISOString(),
   }
 }
 
 export function aIntegrante(fila: FilaIntegrante, nombreCompleto: string): IntegranteDelTrabajo {
-  return { usuarioId: fila.user_id, rol: aRol(fila.role), nombreCompleto }
+  return { usuarioId: fila.usuario_id, rol: fila.rol, nombreCompleto }
 }
 
-// Nombres de las columnas tal como las guardan los disparadores de la bitácora.
+// Nombres de las columnas tal como las guardan los disparadores de la bitácora:
+// los registros anteriores a la Etapa 8 tienen los nombres en inglés y los
+// nuevos, en español.
 const columnaACampo: Record<string, string> = {
+  trabajo_id: 'trabajoId',
+  campania_id: 'campaniaId',
+  campo_id: 'campoId',
+  destino_id: 'destinoId',
+  lote_id: 'loteId',
+  nombre: 'nombre',
+  cereal: 'cereal',
+  hectareas: 'hectareas',
+  tipo: 'tipo',
+  estado: 'estado',
+  fijado: 'fijado',
+  cerrado_desde_trabajo_id: 'cerradoDesdeTrabajoId',
+  capacidad_kilos: 'capacidadKilos',
+  humedad_inicial: 'humedadInicial',
+  humedad_inicial_en: 'humedadInicialEn',
+  humedad_cierre: 'humedadCierre',
+  humedad_cierre_en: 'humedadCierreEn',
+  historial_humedad: 'historialHumedad',
+  creado_por: 'creadoPor',
+  creado_en: 'creadoEn',
+  cerrado_en: 'cerradoEn',
+  eliminado_en: 'eliminadoEn',
+  archivado_en: 'archivadoEn',
+  codigo_invitacion: 'codigoInvitacion',
+  fecha: 'fecha',
+  kilos: 'kilos',
+  // Registros anteriores a la Etapa 8.
   group_id: 'trabajoId',
   season_id: 'campaniaId',
   field_id: 'campoId',
   destination_id: 'destinoId',
   lot_id: 'loteId',
   name: 'nombre',
-  cereal: 'cereal',
   hectares: 'hectareas',
   destination_type: 'tipo',
   status: 'estado',
@@ -162,31 +199,34 @@ const columnaACampo: Record<string, string> = {
 export function aRegistroBitacora(fila: FilaBitacora): RegistroBitacora {
   return {
     id: fila.id,
-    trabajoId: fila.group_id,
-    destinoId: fila.destination_id,
-    tipoEntidad: fila.entity_type,
-    entidadId: fila.entity_id,
-    accion: fila.action,
+    trabajoId: fila.trabajo_id,
+    destinoId: fila.destino_id,
+    tipoEntidad: fila.tipo_entidad as RegistroBitacora['tipoEntidad'],
+    entidadId: fila.entidad_id,
+    accion: fila.accion as RegistroBitacora['accion'],
     actorId: fila.actor_id,
-    ocurrioEn: aFecha(fila.occurred_at),
+    ocurrioEn: aFecha(fila.ocurrio_en),
     cambios: Object.fromEntries(
-      Object.entries(fila.changes).map(([columna, valores]) => [columnaACampo[columna] ?? columna, valores]),
+      Object.entries(fila.cambios as CambiosBitacora).map(([columna, valores]) => [
+        columnaACampo[columna] ?? columna,
+        valores,
+      ]),
     ),
-    diferenciaKilos: fila.kg_delta,
+    diferenciaKilos: fila.diferencia_kilos,
   }
 }
 
 // Del dominio a lo que se envía a la base (se respeta el orden de los campos).
 const campoDestinoAColumna = {
-  loteId: 'lot_id',
-  tipo: 'destination_type',
-  nombre: 'name',
-  capacidadKilos: 'capacity_kg',
-  humedadInicial: 'opening_humidity',
-  humedadInicialEn: 'opening_humidity_at',
-  humedadCierre: 'closing_humidity',
-  humedadCierreEn: 'closing_humidity_at',
-  cerradoEn: 'closed_at',
+  loteId: 'lote_id',
+  tipo: 'tipo',
+  nombre: 'nombre',
+  capacidadKilos: 'capacidad_kilos',
+  humedadInicial: 'humedad_inicial',
+  humedadInicialEn: 'humedad_inicial_en',
+  humedadCierre: 'humedad_cierre',
+  humedadCierreEn: 'humedad_cierre_en',
+  cerradoEn: 'cerrado_en',
 } as const
 
 export function deCambiosDestino(cambios: CambiosDestino): Partial<FilaDestino> {
@@ -198,9 +238,9 @@ export function deCambiosDestino(cambios: CambiosDestino): Partial<FilaDestino> 
   return fila as Partial<FilaDestino>
 }
 
-export function deCambiosLote(cambios: CambiosLote): { cereal?: string; hectares?: number | null } {
-  const fila: { cereal?: string; hectares?: number | null } = {}
+export function deCambiosLote(cambios: CambiosLote): { cereal?: string; hectareas?: number | null } {
+  const fila: { cereal?: string; hectareas?: number | null } = {}
   if ('cereal' in cambios) fila.cereal = cambios.cereal
-  if ('hectareas' in cambios) fila.hectares = cambios.hectareas
+  if ('hectareas' in cambios) fila.hectareas = cambios.hectareas
   return fila
 }

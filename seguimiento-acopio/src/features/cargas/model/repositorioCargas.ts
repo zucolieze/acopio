@@ -26,6 +26,8 @@ import {
 } from './mapeadores'
 
 type Conexion = SupabaseClient<Database>
+// `trabajo_id` lo completa el disparador `validar_descarga_ajena` a partir del lote.
+type NuevaDescargaAjena = Database['public']['Tables']['descargas_ajenas']['Insert']
 
 export async function obtenerActividadDelTrabajo(
   conexion: Conexion,
@@ -42,29 +44,29 @@ export async function obtenerActividadDelTrabajo(
     resultadoCampanias,
   ] = await Promise.all([
     conexion
-      .from('destinations')
+      .from('destinos')
       .select('*')
-      .eq('group_id', trabajoId)
-      .order('created_at', { ascending: false }),
+      .eq('trabajo_id', trabajoId)
+      .order('creado_en', { ascending: false }),
     // Destinos fijados en otros trabajos donde la persona es carrero.
     otrosTrabajos.length > 0
       ? conexion
-          .from('destinations')
+          .from('destinos')
           .select('*')
-          .eq('pinned', true)
-          .eq('status', 'activo')
-          .is('deleted_at', null)
-          .in('group_id', otrosTrabajos)
+          .eq('fijado', true)
+          .eq('estado', 'activo')
+          .is('eliminado_en', null)
+          .in('trabajo_id', otrosTrabajos)
       : Promise.resolve({ data: [] as FilaDestino[], error: null }),
-    conexion.from('fields').select('*').eq('group_id', trabajoId).order('created_at'),
-    conexion.from('members').select('user_id, role').eq('group_id', trabajoId),
+    conexion.from('campos').select('*').eq('trabajo_id', trabajoId).order('creado_en'),
+    conexion.from('integrantes').select('usuario_id, rol').eq('trabajo_id', trabajoId),
     conexion
-      .from('change_audit')
+      .from('bitacora_cambios')
       .select('*')
-      .eq('group_id', trabajoId)
-      .order('occurred_at', { ascending: false })
+      .eq('trabajo_id', trabajoId)
+      .order('ocurrio_en', { ascending: false })
       .limit(100),
-    conexion.from('seasons').select('id').eq('group_id', trabajoId).order('created_at'),
+    conexion.from('campanias').select('id').eq('trabajo_id', trabajoId).order('creado_en'),
   ])
 
   if (resultadoDestinos.error) throw resultadoDestinos.error
@@ -79,10 +81,10 @@ export async function obtenerActividadDelTrabajo(
   let lotes: FilaLote[] = []
   if (idsCampos.length > 0) {
     const { data: datos, error } = await conexion
-      .from('lots')
+      .from('lotes')
       .select('*')
-      .in('field_id', idsCampos)
-      .order('created_at', { ascending: true })
+      .in('campo_id', idsCampos)
+      .order('creado_en', { ascending: true })
     if (error) throw error
     lotes = datos
   }
@@ -93,17 +95,17 @@ export async function obtenerActividadDelTrabajo(
   if (lotes.length > 0) {
     const idsConocidos = new Set(destinos.map((destino) => destino.id))
     const { data: datos, error } = await conexion
-      .from('loads')
-      .select('destination_id')
-      .in('lot_id', lotes.map((lote) => lote.id))
-      .is('deleted_at', null)
+      .from('descargas')
+      .select('destino_id')
+      .in('lote_id', lotes.map((lote) => lote.id))
+      .is('eliminado_en', null)
     if (error) throw error
-    const idsFaltantes = [...new Set(datos.map((fila) => fila.destination_id))].filter(
+    const idsFaltantes = [...new Set(datos.map((fila) => fila.destino_id))].filter(
       (id) => !idsConocidos.has(id),
     )
     if (idsFaltantes.length > 0) {
       const { data: externos, error: errorExternos } = await conexion
-        .from('destinations')
+        .from('destinos')
         .select('*')
         .in('id', idsFaltantes)
       if (errorExternos) throw errorExternos
@@ -114,12 +116,12 @@ export async function obtenerActividadDelTrabajo(
   let descargas: FilaDescarga[] = []
   if (destinos.length > 0) {
     const { data: datos, error } = await conexion
-      .from('loads')
+      .from('descargas')
       .select('*')
-      .in('destination_id', destinos.map((destino) => destino.id))
-      .order('date', { ascending: false })
+      .in('destino_id', destinos.map((destino) => destino.id))
+      .order('fecha', { ascending: false })
     if (error) throw error
-    descargas = datos.filter((descarga) => descarga.deleted_at === null)
+    descargas = datos.filter((descarga) => descarga.eliminado_en === null)
   }
 
   // Lotes y campos de otros trabajos que aparecen en estas descargas, para poder
@@ -127,19 +129,19 @@ export async function obtenerActividadDelTrabajo(
   const idsLotesPropios = new Set(lotes.map((lote) => lote.id))
   const idsLotesAjenos = [
     ...new Set(
-      [...descargas.map((descarga) => descarga.lot_id), ...destinos.map((destino) => destino.lot_id)],
+      [...descargas.map((descarga) => descarga.lote_id), ...destinos.map((destino) => destino.lote_id)],
     ),
   ].filter((id) => !idsLotesPropios.has(id))
   let lotesAjenos: FilaLote[] = []
   let camposAjenos: FilaCampo[] = []
   if (idsLotesAjenos.length > 0) {
-    const { data: datos, error } = await conexion.from('lots').select('*').in('id', idsLotesAjenos)
+    const { data: datos, error } = await conexion.from('lotes').select('*').in('id', idsLotesAjenos)
     if (error) throw error
     lotesAjenos = datos
-    const idsCamposAjenos = [...new Set(datos.map((lote) => lote.field_id))]
+    const idsCamposAjenos = [...new Set(datos.map((lote) => lote.campo_id))]
     if (idsCamposAjenos.length > 0) {
       const { data: filasCampos, error: errorCampos } = await conexion
-        .from('fields')
+        .from('campos')
         .select('*')
         .in('id', idsCamposAjenos)
       if (errorCampos) throw errorCampos
@@ -147,29 +149,23 @@ export async function obtenerActividadDelTrabajo(
     }
   }
 
-  // Si la base todavía no tiene la tabla de descargas ajenas (migración
-  // pendiente), la app sigue funcionando sin ellas.
-  let descargasAjenas: FilaDescargaAjena[] = []
   const resultadoAjenas = await conexion
-    .from('external_loads')
+    .from('descargas_ajenas')
     .select('*')
-    .eq('group_id', trabajoId)
-    .is('deleted_at', null)
-    .order('date', { ascending: false })
-  if (resultadoAjenas.error) {
-    if (!['PGRST205', '42P01'].includes(resultadoAjenas.error.code)) throw resultadoAjenas.error
-  } else {
-    descargasAjenas = resultadoAjenas.data
-  }
+    .eq('trabajo_id', trabajoId)
+    .is('eliminado_en', null)
+    .order('fecha', { ascending: false })
+  if (resultadoAjenas.error) throw resultadoAjenas.error
+  const descargasAjenas: FilaDescargaAjena[] = resultadoAjenas.data
 
   const bitacora = resultadoBitacora.data
   const idsUsuarios = [
     ...new Set(
       [
-        ...descargas.map((descarga) => descarga.created_by),
-        ...destinos.map((destino) => destino.created_by),
+        ...descargas.map((descarga) => descarga.creado_por),
+        ...destinos.map((destino) => destino.creado_por),
         ...bitacora.map((registro) => registro.actor_id),
-        ...resultadoIntegrantes.data.map((integrante) => integrante.user_id),
+        ...resultadoIntegrantes.data.map((integrante) => integrante.usuario_id),
       ].filter((usuarioId): usuarioId is string => usuarioId !== null),
     ),
   ]
@@ -177,20 +173,20 @@ export async function obtenerActividadDelTrabajo(
   let nombresPerfiles: Record<string, string> = {}
   if (idsUsuarios.length > 0) {
     const { data: perfiles, error } = await conexion
-      .from('profiles')
-      .select('id, full_name')
+      .from('perfiles')
+      .select('id, nombre_completo')
       .in('id', idsUsuarios)
     if (error) throw error
     nombresPerfiles = Object.fromEntries(
       perfiles.map((perfil) => [
         perfil.id,
-        perfil.full_name?.trim() || 'Integrante del grupo',
+        perfil.nombre_completo?.trim() || 'Integrante del grupo',
       ]),
     )
   }
 
   const integrantes = resultadoIntegrantes.data.map((integrante) =>
-    aIntegrante(integrante, nombresPerfiles[integrante.user_id] ?? 'Integrante del grupo'),
+    aIntegrante(integrante, nombresPerfiles[integrante.usuario_id] ?? 'Integrante del grupo'),
   )
 
   return {
@@ -209,7 +205,9 @@ export async function obtenerActividadDelTrabajo(
 }
 
 export async function agregarDescargaAjena(conexion: Conexion, valores: ValoresDescargaAjena) {
-  const { error } = await conexion.from('external_loads').insert(deValoresDescargaAjena(valores))
+  const { error } = await conexion
+    .from('descargas_ajenas')
+    .insert(deValoresDescargaAjena(valores) as NuevaDescargaAjena)
   if (error) throw error
 }
 
@@ -219,7 +217,7 @@ export async function actualizarDescargaAjena(
   valores: ValoresDescargaAjena,
 ) {
   const { data: datos, error } = await conexion
-    .from('external_loads')
+    .from('descargas_ajenas')
     .update(deValoresDescargaAjena(valores))
     .eq('id', descargaAjenaId)
     .select('id')
@@ -230,10 +228,10 @@ export async function actualizarDescargaAjena(
 
 export async function eliminarDescargaAjena(conexion: Conexion, descargaAjenaId: string) {
   const { data: datos, error } = await conexion
-    .from('external_loads')
-    .update({ deleted_at: new Date().toISOString() })
+    .from('descargas_ajenas')
+    .update({ eliminado_en: new Date().toISOString() })
     .eq('id', descargaAjenaId)
-    .is('deleted_at', null)
+    .is('eliminado_en', null)
     .select('id')
     .maybeSingle()
   if (error) throw error
@@ -247,8 +245,8 @@ export async function createField(
   nombre: string,
 ) {
   const { data: datos, error } = await conexion
-    .from('fields')
-    .insert({ group_id: trabajoId, season_id: campaniaId, name: nombre })
+    .from('campos')
+    .insert({ trabajo_id: trabajoId, campania_id: campaniaId, nombre })
     .select('*')
     .single()
   if (error) throw error
@@ -257,8 +255,8 @@ export async function createField(
 
 export async function updateField(conexion: Conexion, campoId: string, nombre: string) {
   const { data: datos, error } = await conexion
-    .from('fields')
-    .update({ name: nombre })
+    .from('campos')
+    .update({ nombre })
     .eq('id', campoId)
     .select('id')
     .maybeSingle()
@@ -273,8 +271,8 @@ export async function crearLote(
   cereal: string,
 ) {
   const { data: datos, error } = await conexion
-    .from('lots')
-    .insert({ field_id: campoId, name: nombre, cereal })
+    .from('lotes')
+    .insert({ campo_id: campoId, nombre, cereal })
     .select('id')
     .single()
   if (error) throw error
@@ -283,8 +281,8 @@ export async function crearLote(
 
 export async function actualizarLote(conexion: Conexion, loteId: string, nombre: string) {
   const { data: datos, error } = await conexion
-    .from('lots')
-    .update({ name: nombre })
+    .from('lotes')
+    .update({ nombre })
     .eq('id', loteId)
     .select('id')
     .maybeSingle()
@@ -298,7 +296,7 @@ export async function actualizarDatosLote(
   cambios: CambiosLote,
 ) {
   const { data: datos, error } = await conexion
-    .from('lots')
+    .from('lotes')
     .update(deCambiosLote(cambios))
     .eq('id', loteId)
     .select('id')
@@ -309,10 +307,10 @@ export async function actualizarDatosLote(
 
 export async function eliminarLote(conexion: Conexion, loteId: string) {
   const { data: datos, error } = await conexion
-    .from('lots')
-    .update({ deleted_at: new Date().toISOString() })
+    .from('lotes')
+    .update({ eliminado_en: new Date().toISOString() })
     .eq('id', loteId)
-    .is('deleted_at', null)
+    .is('eliminado_en', null)
     .select('id')
     .maybeSingle()
   if (error) throw error
@@ -329,15 +327,15 @@ export async function crearDestino(
   capacidadKilos: number | null,
   humedadInicial: number | null,
 ) {
-  const { error } = await conexion.from('destinations').insert({
-    group_id: trabajoId,
-    created_by: usuarioId,
-    lot_id: loteId,
-    destination_type: tipoDestino,
-    name: nombre,
-    capacity_kg: capacidadKilos,
-    opening_humidity: humedadInicial,
-    opening_humidity_at: humedadInicial === null ? null : new Date().toISOString(),
+  const { error } = await conexion.from('destinos').insert({
+    trabajo_id: trabajoId,
+    creado_por: usuarioId,
+    lote_id: loteId,
+    tipo: tipoDestino,
+    nombre,
+    capacidad_kilos: capacidadKilos,
+    humedad_inicial: humedadInicial,
+    humedad_inicial_en: humedadInicial === null ? null : new Date().toISOString(),
   })
   if (error) throw error
 }
@@ -349,11 +347,11 @@ export async function agregarDescarga(
   kilos: number,
   loteId: string,
 ) {
-  const { error } = await conexion.from('loads').insert({
-    destination_id: destinoId,
-    lot_id: loteId,
-    created_by: usuarioId,
-    kg: kilos,
+  const { error } = await conexion.from('descargas').insert({
+    destino_id: destinoId,
+    lote_id: loteId,
+    creado_por: usuarioId,
+    kilos,
   })
   if (error) throw error
 }
@@ -366,13 +364,13 @@ export async function cerrarDestino(
 ) {
   const humedadCierreEn = humedadCierre === null ? null : new Date().toISOString()
   const { data: datos, error } = await conexion
-    .from('destinations')
+    .from('destinos')
     .update({
-      status: 'cerrado',
-      closed_at: new Date().toISOString(),
-      closing_humidity: humedadCierre,
-      closing_humidity_at: humedadCierreEn,
-      closed_from_group_id: cerradoDesdeTrabajoId,
+      estado: 'cerrado',
+      cerrado_en: new Date().toISOString(),
+      humedad_cierre: humedadCierre,
+      humedad_cierre_en: humedadCierreEn,
+      cerrado_desde_trabajo_id: cerradoDesdeTrabajoId,
     })
     .eq('id', destinoId)
     .select('id')
@@ -387,7 +385,7 @@ export async function actualizarDestino(
   cambios: CambiosDestino,
 ) {
   const { data: datos, error } = await conexion
-    .from('destinations')
+    .from('destinos')
     .update(deCambiosDestino(cambios))
     .eq('id', destinoId)
     .select('id')
@@ -398,10 +396,10 @@ export async function actualizarDestino(
 
 export async function eliminarDestino(conexion: Conexion, destinoId: string) {
   const { data: datos, error } = await conexion
-    .from('destinations')
-    .update({ deleted_at: new Date().toISOString() })
+    .from('destinos')
+    .update({ eliminado_en: new Date().toISOString() })
     .eq('id', destinoId)
-    .is('deleted_at', null)
+    .is('eliminado_en', null)
     .select('id')
     .maybeSingle()
   if (error) throw error
@@ -415,8 +413,8 @@ export async function actualizarDescarga(
   fecha: Date,
 ) {
   const { data: datos, error } = await conexion
-    .from('loads')
-    .update({ kg: kilos, date: fecha.toISOString() })
+    .from('descargas')
+    .update({ kilos, fecha: fecha.toISOString() })
     .eq('id', descargaId)
     .select('id')
     .maybeSingle()
@@ -429,9 +427,10 @@ export async function asignarResponsableDescarga(
   descargaId: string,
   usuarioId: string | null,
 ) {
-  const { error } = await conexion.rpc('set_load_attribution', {
-    p_load_id: descargaId,
-    p_created_by: usuarioId,
+  const { error } = await conexion.rpc('asignar_responsable_descarga', {
+    p_descarga_id: descargaId,
+    // La función acepta null para quitar el responsable; los tipos generados no lo marcan.
+    p_creado_por: usuarioId as string,
   })
   if (error) throw error
 }
@@ -442,8 +441,8 @@ export async function fijarDestino(
   fijado: boolean,
 ) {
   const { data: datos, error } = await conexion
-    .from('destinations')
-    .update({ pinned: fijado })
+    .from('destinos')
+    .update({ fijado })
     .eq('id', destinoId)
     .select('id')
     .maybeSingle()
@@ -456,26 +455,27 @@ export async function reactivarDestino(
   destinoId: string,
   humedadInicial: number | null,
 ) {
-  const { error } = await conexion.rpc('reopen_destination', {
-    p_destination_id: destinoId,
-    p_opening_humidity: humedadInicial,
+  const { error } = await conexion.rpc('reactivar_destino', {
+    p_destino_id: destinoId,
+    // Los camiones se reactivan sin humedad (null); los tipos generados no lo marcan.
+    p_humedad_inicial: humedadInicial as number,
   })
   if (error) throw error
 }
 
 export async function restaurarDestino(conexion: Conexion, destinoId: string) {
-  const { error } = await conexion.rpc('restore_destination', {
-    p_destination_id: destinoId,
+  const { error } = await conexion.rpc('restaurar_destino', {
+    p_destino_id: destinoId,
   })
   if (error) throw error
 }
 
 export async function eliminarDescarga(conexion: Conexion, descargaId: string) {
   const { data: datos, error } = await conexion
-    .from('loads')
-    .update({ deleted_at: new Date().toISOString() })
+    .from('descargas')
+    .update({ eliminado_en: new Date().toISOString() })
     .eq('id', descargaId)
-    .is('deleted_at', null)
+    .is('eliminado_en', null)
     .select('id')
     .maybeSingle()
   if (error) throw error
