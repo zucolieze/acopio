@@ -4,6 +4,9 @@ import { Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { Marca } from '@/shared/ui/Marca'
 import { Panel } from '@/shared/ui/Panel'
 import { SEGUNDOS_AVISO } from '@/shared/ui/Aviso'
+import { AvisoSinConexion } from '@/shared/ui/AvisoSinConexion'
+import { useEnLinea } from '@/shared/hooks/useEnLinea'
+import { PaginaSinConexion } from './PaginaSinConexion'
 import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import type { Modalidad, PantallaApp } from '@/shared/types/aplicacion'
@@ -115,6 +118,13 @@ export function RaizApp() {
     if (avisoDeFeatures && avisoApp) establecerAvisoApp('')
   }
 
+  // Sin red: si todavía no se pudo cargar nada, se ve "No hay conexión" en
+  // lugar de los errores de cada pantalla. Si la app ya se estaba usando, solo
+  // aparece una franja arriba, así no se pierde lo que se estaba escribiendo.
+  const enLinea = useEnLinea()
+  const [yaCargo, establecerYaCargo] = useState(false)
+  if (!yaCargo && acceso.sesion && trabajos.listo && !trabajos.error) establecerYaCargo(true)
+
   // Recuerda dónde está la persona para volver ahí al reabrir la app.
   const pantalla: PantallaApp | null =
     pathname === '/modalidad'
@@ -181,6 +191,8 @@ export function RaizApp() {
     )
   }
 
+  if (!enLinea && !yaCargo) return <PaginaSinConexion />
+
   // Mientras Supabase lee la sesión (y el token que trae la URL al volver de
   // Google o de un enlace por correo) no se redirige a ninguna parte.
   if (acceso.iniciando || !acceso.conexion) {
@@ -210,6 +222,7 @@ export function RaizApp() {
 
   return (
     <ContextoApp.Provider value={valor}>
+      {!enLinea && <AvisoSinConexion />}
       <Outlet />
     </ContextoApp.Provider>
   )
