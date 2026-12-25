@@ -51,7 +51,8 @@ verifica y valida todo:
 - **Confirmar la configuración remota** de [ACCESO.md](ACCESO.md) mirando el
   panel de Supabase: registro abierto, ingreso con Google y SMTP propio.
 - **Nombres de los canales de Realtime:** `group-activity-<id>` (en
-  `useCargas`) y `group-memberships-<id>` (en `useTrabajos`) siguen en inglés.
+  `features/cargas/model/tiempoReal.ts`) y `group-memberships-<id>` (en
+  `features/trabajos/model/tiempoReal.ts`) siguen en inglés.
   Son etiquetas del cliente, no de la base: se pasan a español sin migración.
 - **Script `db:push`:** con la CLI 3.8, `supabase db push` sin `--remote` apunta
   a la base local, así que `npm.cmd run db:push` no publica nada. Decidir si se

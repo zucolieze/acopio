@@ -81,4 +81,7 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
   observador corrige quién realizó una descarga, edita destinos y reactiva los
   cerrados. RLS aplica los permisos en la base. Ver [SEGURIDAD.md](SEGURIDAD.md).
 - Supabase Realtime actualiza destinos y descargas del grupo sin recargar.
+- Al volver a la app o al recuperar la conexión, los datos se vuelven a pedir
+  solos. Volver a un trabajo que ya se abrió muestra enseguida lo último que se
+  vio mientras se actualiza.
 - Los avisos de acción completada desaparecen a los 10 segundos.
