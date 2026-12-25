@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
+import type { ClienteSupabase } from '@/shared/lib/supabase'
+import { useErrorVisible } from '@/shared/hooks/useErrorVisible'
 import { mensajeDeError } from '@/shared/utils/errores'
 import {
   mensajeErrorAcceso,
@@ -17,50 +20,55 @@ import {
   cambiarClave as cambiarClaveDeCuenta,
 } from '../model/repositorioAcceso'
 import type { ModoAcceso } from '../tipos'
+import { clavesAcceso } from './clavesAcceso'
 
 const SEGUNDOS_REENVIO = 60
+
+type NombreAGuardar = {
+  conexionActiva: ClienteSupabase
+  usuarioId: string
+  nombre: string
+}
 
 export function useAcceso() {
   const [estadoConexion] = useState(crearEstadoConexion)
   const { conexion, error: errorConfiguracion } = estadoConexion
   const [sesion, establecerSesion] = useState<Session | null>(null)
   const [iniciando, establecerIniciando] = useState(Boolean(conexion))
-  const [cargandoCuenta, establecerCargandoCuenta] = useState(false)
   const [correo, establecerCorreo] = useState('')
   const [clave, establecerClave] = useState('')
-  const [nombreCompleto, establecerNombreCompleto] = useState('')
-  const [necesitaNombre, establecerNecesitaNombre] = useState(false)
   const [nombreRegistro, establecerNombreRegistro] = useState('')
   const [modoAcceso, establecerEstadoModoAcceso] = useState<ModoAcceso>('entrar')
   const [enlaceEnviadoA, establecerEnlaceEnviadoA] = useState<string | null>(null)
   const [reenvioEn, establecerReenvioEn] = useState(0)
   const [recuperando, establecerRecuperando] = useState(false)
   const [ocupado, establecerOcupado] = useState('')
-  const [error, establecerError] = useState(leerErrorAccesoDeUrl)
   const [aviso, establecerAviso] = useState('')
-  const usuarioCargadoId = useRef<string | null>(null)
+  const clienteConsultas = useQueryClient()
 
-  const cargarCuenta = useCallback(
-    async (sesionActual: Session) => {
-      if (!conexion) return
-      if (usuarioCargadoId.current === sesionActual.user.id) return
-      usuarioCargadoId.current = sesionActual.user.id
-      establecerCargandoCuenta(true)
-
-      try {
-        const perfil = await obtenerNombrePerfil(conexion, sesionActual)
-        establecerNombreCompleto(perfil.displayName)
-        establecerNecesitaNombre(perfil.nombreGuardado === null)
-      } catch (errorCargar) {
-        usuarioCargadoId.current = null
-        establecerError(mensajeDeError(errorCargar))
-        throw errorCargar
-      } finally {
-        establecerCargandoCuenta(false)
-      }
-    },
-    [conexion],
+  // Nombre de la persona: se pide apenas hay sesión.
+  const perfil = useQuery({
+    queryKey: clavesAcceso.perfil(sesion?.user.id),
+    queryFn: conexion && sesion ? () => obtenerNombrePerfil(conexion, sesion) : skipToken,
+  })
+  const nombreCompleto = perfil.data?.displayName ?? ''
+  const necesitaNombre = perfil.data ? perfil.data.nombreGuardado === null : false
+  // El error que trae la URL al volver de un enlace o de Google se ve al entrar.
+  const { error, establecerError } = useErrorVisible(
+    perfil.error,
+    perfil.errorUpdatedAt,
+    leerErrorAccesoDeUrl,
   )
+
+  const guardarNombre = useMutation({
+    mutationFn: ({ conexionActiva, usuarioId, nombre }: NombreAGuardar) =>
+      guardarNombrePerfil(conexionActiva, usuarioId, nombre),
+    onSuccess: (_, { usuarioId, nombre }) =>
+      clienteConsultas.setQueryData(clavesAcceso.perfil(usuarioId), {
+        nombreGuardado: nombre,
+        displayName: nombre,
+      }),
+  })
 
   useEffect(() => {
     limpiarErrorAccesoDeUrl()
@@ -85,32 +93,17 @@ export function useAcceso() {
       if (evento === 'PASSWORD_RECOVERY') establecerRecuperando(true)
 
       if (!sesionSiguiente) {
-        usuarioCargadoId.current = null
-        establecerNombreCompleto('')
-        establecerNecesitaNombre(false)
         establecerRecuperando(false)
         establecerClave('')
-        return
-      }
-
-      if (
-        evento === 'SIGNED_IN' ||
-        evento === 'INITIAL_SESSION' ||
-        evento === 'PASSWORD_RECOVERY'
-      ) {
-        window.setTimeout(() => {
-          if (montado) void cargarCuenta(sesionSiguiente).catch(() => undefined)
-        }, 0)
       }
     })
 
     void conexion.auth
       .getSession()
-      .then(async ({ data: datos, error: errorSesion }) => {
+      .then(({ data: datos, error: errorSesion }) => {
         if (errorSesion) throw errorSesion
         if (!montado) return
         establecerSesion(datos.session)
-        if (datos.session) await cargarCuenta(datos.session)
       })
       .catch((errorCargar: unknown) => {
         if (montado) establecerError(mensajeErrorAcceso(errorCargar))
@@ -123,7 +116,7 @@ export function useAcceso() {
       montado = false
       suscripcion.unsubscribe()
     }
-  }, [conexion, cargarCuenta])
+  }, [conexion, establecerError])
 
   function establecerModoAcceso(modo: ModoAcceso) {
     establecerEstadoModoAcceso(modo)
@@ -186,7 +179,6 @@ export function useAcceso() {
       const sesionSiguiente = await iniciarSesionDeCuenta(conexion, correo.trim(), clave)
       establecerSesion(sesionSiguiente)
       establecerClave('')
-      await cargarCuenta(sesionSiguiente)
     } catch (errorAcceso) {
       establecerError(mensajeErrorAcceso(errorAcceso))
     } finally {
@@ -211,7 +203,6 @@ export function useAcceso() {
 
       if (sesionSiguiente) {
         establecerSesion(sesionSiguiente)
-        await cargarCuenta(sesionSiguiente)
         establecerAviso('Cuenta creada.')
       } else {
         establecerEstadoModoAcceso('clave')
@@ -263,10 +254,11 @@ export function useAcceso() {
     comenzar()
 
     try {
-      const recortado = nombre.trim()
-      await guardarNombrePerfil(conexion, sesion.user.id, recortado)
-      establecerNombreCompleto(recortado)
-      establecerNecesitaNombre(false)
+      await guardarNombre.mutateAsync({
+        conexionActiva: conexion,
+        usuarioId: sesion.user.id,
+        nombre: nombre.trim(),
+      })
     } catch (errorGuardar) {
       establecerError(mensajeDeError(errorGuardar))
     } finally {
@@ -301,7 +293,8 @@ export function useAcceso() {
       sesion?.user.email?.split('@')[0] ||
       'ahí',
     iniciando,
-    cargandoCuenta,
+    // Hay sesión pero todavía no llegó el nombre.
+    cargandoCuenta: perfil.isLoading,
     correo,
     establecerCorreo,
     clave,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { Marca } from '@/shared/ui/Marca'
 import { Panel } from '@/shared/ui/Panel'
@@ -23,6 +24,7 @@ export function RaizApp() {
   const trabajos = useTrabajos(acceso.conexion, usuarioId)
   const navegar = useNavigate()
   const { pathname } = useLocation()
+  const clienteConsultas = useQueryClient()
 
   // El trabajo sale de la URL, pero solo se abre si la persona participa.
   const trabajoIdUrl = useMatch('/trabajos/:trabajoId/*')?.params.trabajoId ?? ''
@@ -142,7 +144,8 @@ export function RaizApp() {
     limpiarAvisos()
     borrarGuardados()
     establecerEleccion(null)
-    void acceso.manejarCerrarSesion()
+    // Sin sesión no quedan datos de la cuenta en la caché del dispositivo.
+    void acceso.manejarCerrarSesion().then(() => clienteConsultas.clear())
   }
 
   if (acceso.errorConfiguracion) {
