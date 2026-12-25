@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClienteSupabase } from '@/shared/lib/supabase'
 import type { RolIntegrante } from '@/shared/types/dominio'
+import { useAccionServidor } from '@/shared/hooks/useAccionServidor'
+import { useErrorVisible } from '@/shared/hooks/useErrorVisible'
 import { mensajeDeError } from '@/shared/utils/errores'
 import {
   crearTrabajo as crearTrabajoEnRepositorio,
@@ -10,175 +13,125 @@ import {
   eliminarTrabajo as eliminarTrabajoEnRepositorio,
   actualizarTrabajo as actualizarTrabajoEnRepositorio,
 } from '../model/repositorioTrabajos'
+import { escucharCambiosDeTrabajos } from '../model/tiempoReal'
 import type { Miembro } from '../tipos'
+import { clavesTrabajos } from './clavesTrabajos'
 
 type Conexion = ClienteSupabase
 
+const SIN_MIEMBROS: Miembro[] = []
+
 export function useTrabajos(conexion: Conexion | null, usuarioId: string | undefined) {
-  const [miembros, establecerMiembros] = useState<Miembro[]>([])
-  const [cargando, establecerCargando] = useState(false)
-  // Para qué usuario ya terminó la primera carga: las rutas esperan esto antes
-  // de decidir que alguien no participa de un trabajo.
-  const [cargadoPara, establecerCargadoPara] = useState<string | null>(null)
-  const [ocupado, establecerOcupado] = useState(false)
-  const [error, establecerError] = useState('')
+  const clienteConsultas = useQueryClient()
+  const claveMiembros = clavesTrabajos.miembros(usuarioId)
+
+  const consulta = useQuery({
+    queryKey: claveMiembros,
+    queryFn: conexion && usuarioId ? () => obtenerMiembros(conexion, usuarioId) : skipToken,
+  })
+  const miembros = consulta.data ?? SIN_MIEMBROS
+
+  const { error, establecerError } = useErrorVisible(consulta.error, consulta.errorUpdatedAt)
   const [aviso, establecerAviso] = useState('')
+  const { ejecutarAccion, ocupado } = useAccionServidor(clavesTrabajos.todo)
 
-  const recargar = useCallback(async () => {
-    if (!conexion || !usuarioId) {
-      establecerMiembros([])
-      return []
-    }
-    establecerCargando(true)
-    try {
-      const miembrosSiguientes = await obtenerMiembros(conexion, usuarioId)
-      establecerMiembros(miembrosSiguientes)
-      establecerError('')
-      return miembrosSiguientes
-    } catch (errorCargar) {
-      establecerError(mensajeDeError(errorCargar))
-      throw errorCargar
-    } finally {
-      establecerCargando(false)
-      establecerCargadoPara(usuarioId)
-    }
-  }, [conexion, usuarioId])
-
-  useEffect(() => {
+  // Al cambiar de persona se descartan los mensajes de la anterior.
+  const [usuarioAnterior, establecerUsuarioAnterior] = useState(usuarioId)
+  if (usuarioAnterior !== usuarioId) {
+    establecerUsuarioAnterior(usuarioId)
     establecerError('')
     establecerAviso('')
-    void recargar().catch(() => undefined)
+  }
+
+  // Realtime: cuando cambia un trabajo se vuelve a pedir la lista.
+  useEffect(() => {
     if (!conexion || !usuarioId) return
+    return escucharCambiosDeTrabajos(conexion, usuarioId, () => {
+      void clienteConsultas.invalidateQueries({ queryKey: clavesTrabajos.miembros(usuarioId) })
+    })
+  }, [clienteConsultas, conexion, usuarioId])
 
-    const canal = conexion
-      .channel(`group-memberships-${usuarioId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'trabajos' },
-        () => void recargar().catch(() => undefined),
-      )
-      .subscribe()
-
-    return () => {
-      void conexion.removeChannel(canal)
-    }
-  }, [conexion, recargar, usuarioId])
-
-  const crear = useCallback(
-    async (nombre: string, rol: RolIntegrante) => {
+  /**
+   * Corre una acción sobre los trabajos: limpia los mensajes, guarda, espera la
+   * lista nueva y muestra `aviso`. Devuelve null si falló.
+   */
+  const accionar = useCallback(
+    async <T>(accion: (conexionActiva: Conexion) => Promise<T>, avisoAlTerminar: string) => {
       if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
-      establecerOcupado(true)
       establecerError('')
       establecerAviso('')
       try {
-        const trabajoId = await crearTrabajoEnRepositorio(conexion, nombre, rol)
-        await recargar()
-        establecerAviso('Trabajo creado. Ya podés compartir el código de invitación.')
-        return trabajoId
-      } catch (errorCrear) {
-        establecerError(mensajeDeError(errorCrear))
+        const resultado = await ejecutarAccion('trabajos', () => accion(conexion))
+        establecerAviso(avisoAlTerminar)
+        return { resultado }
+      } catch (errorAccion) {
+        establecerError(mensajeDeError(errorAccion))
         return null
-      } finally {
-        establecerOcupado(false)
       }
     },
-    [conexion, recargar],
+    [conexion, ejecutarAccion, establecerError],
+  )
+
+  const crear = useCallback(
+    async (nombre: string, rol: RolIntegrante) =>
+      (
+        await accionar(
+          (conexionActiva) => crearTrabajoEnRepositorio(conexionActiva, nombre, rol),
+          'Trabajo creado. Ya podés compartir el código de invitación.',
+        )
+      )?.resultado ?? null,
+    [accionar],
   )
 
   const unirse = useCallback(
-    async (codigoInvitacion: string, rol: RolIntegrante) => {
-      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
-      establecerOcupado(true)
-      establecerError('')
-      establecerAviso('')
-      try {
-        const trabajoId = await unirseATrabajoEnRepositorio(conexion, codigoInvitacion, rol)
-        await recargar()
-        establecerAviso('Te sumaste al trabajo.')
-        return trabajoId
-      } catch (errorUnirse) {
-        establecerError(mensajeDeError(errorUnirse))
-        return null
-      } finally {
-        establecerOcupado(false)
-      }
-    },
-    [conexion, recargar],
+    async (codigoInvitacion: string, rol: RolIntegrante) =>
+      (
+        await accionar(
+          (conexionActiva) => unirseATrabajoEnRepositorio(conexionActiva, codigoInvitacion, rol),
+          'Te sumaste al trabajo.',
+        )
+      )?.resultado ?? null,
+    [accionar],
   )
 
   const renombrar = useCallback(
-    async (trabajoId: string, nombre: string) => {
-      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
-      establecerOcupado(true)
-      establecerError('')
-      establecerAviso('')
-      try {
-        await actualizarTrabajoEnRepositorio(conexion, trabajoId, nombre.trim())
-        await recargar()
-        establecerAviso('Trabajo actualizado. El cambio quedó registrado.')
-        return true
-      } catch (errorActualizar) {
-        establecerError(mensajeDeError(errorActualizar))
-        return false
-      } finally {
-        establecerOcupado(false)
-      }
-    },
-    [conexion, recargar],
+    async (trabajoId: string, nombre: string) =>
+      (await accionar(
+        (conexionActiva) => actualizarTrabajoEnRepositorio(conexionActiva, trabajoId, nombre.trim()),
+        'Trabajo actualizado. El cambio quedó registrado.',
+      )) !== null,
+    [accionar],
   )
 
   const eliminar = useCallback(
-    async (trabajoId: string) => {
-      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
-      establecerOcupado(true)
-      establecerError('')
-      establecerAviso('')
-      try {
-        await eliminarTrabajoEnRepositorio(conexion, trabajoId)
-        await recargar()
-        establecerAviso('Trabajo eliminado del menú. El historial queda conservado.')
-        return true
-      } catch (errorEliminar) {
-        establecerError(mensajeDeError(errorEliminar))
-        return false
-      } finally {
-        establecerOcupado(false)
-      }
-    },
-    [conexion, recargar],
+    async (trabajoId: string) =>
+      (await accionar(
+        (conexionActiva) => eliminarTrabajoEnRepositorio(conexionActiva, trabajoId),
+        'Trabajo eliminado del menú. El historial queda conservado.',
+      )) !== null,
+    [accionar],
   )
 
   const archivar = useCallback(
-    async (trabajoId: string, archivado: boolean) => {
-      if (!conexion) throw new Error('No se pudo conectar con la base de datos.')
-      establecerOcupado(true)
-      establecerError('')
-      establecerAviso('')
-      try {
-        await archivarTrabajo(conexion, trabajoId, archivado)
-        await recargar()
-        establecerAviso(archivado ? 'Trabajo archivado.' : 'Trabajo recuperado del archivo.')
-        return true
-      } catch (errorArchivar) {
-        establecerError(mensajeDeError(errorArchivar))
-        return false
-      } finally {
-        establecerOcupado(false)
-      }
-    },
-    [conexion, recargar],
+    async (trabajoId: string, archivado: boolean) =>
+      (await accionar(
+        (conexionActiva) => archivarTrabajo(conexionActiva, trabajoId, archivado),
+        archivado ? 'Trabajo archivado.' : 'Trabajo recuperado del archivo.',
+      )) !== null,
+    [accionar],
   )
 
   return {
     miembros,
-    cargando,
-    listo: Boolean(usuarioId) && cargadoPara === usuarioId,
-    ocupado,
+    cargando: consulta.isLoading,
+    // Las rutas esperan la primera respuesta (datos o error) antes de decidir
+    // que alguien no participa de un trabajo.
+    listo: Boolean(usuarioId) && !consulta.isPending,
+    ocupado: ocupado !== '',
     error,
     establecerError,
     aviso,
     establecerAviso,
-    recargar,
     crear,
     unirse,
     renombrar,

@@ -11,6 +11,7 @@ src/
   app/          arranque, rutas, providers y layout general
   shared/
     ui/         componentes reutilizables (botón, panel, aviso...)
+    hooks/      hooks sin dominio (acciones y errores de TanStack Query)
     lib/        cliente de Supabase y tipos de la base
     utils/      funciones chicas sin dependencia de dominio
     styles/     tokens.css y base.css
@@ -18,8 +19,8 @@ src/
   features/
     <feature>/
       components/   vistas: renderizan datos y delegan acciones por props
-      hooks/        estado, acciones y efectos de la feature
-      model/        único lugar que habla con Supabase
+      hooks/        consultas, acciones y estado de la feature
+      model/        único lugar que habla con Supabase (también Realtime)
       index.ts      lo único que se puede importar desde afuera
 ```
 
@@ -53,8 +54,11 @@ necesitar algo nuevo desde otra feature, se agrega al `index.ts`. El archivo
 
 ## Capas dentro de una feature
 
-- `model/`: acceso a Supabase y operaciones del dominio.
-- `hooks/`: coordina estado, acciones y efectos (los "controladores").
+- `model/`: acceso a Supabase y operaciones del dominio, incluidas las
+  suscripciones de Realtime (`model/tiempoReal.ts`).
+- `hooks/`: consultas y mutaciones de TanStack Query, el estado de la pantalla
+  (formularios, lo elegido) y los mensajes (los "controladores"). Ver
+  "Datos del servidor".
 - `components/`: vistas que renderizan y delegan acciones mediante props.
 
 ## Estilos
@@ -106,8 +110,8 @@ Cómo está armado:
 importa `database.types`.
 
 En la Etapa 8 la base pasó a español y solo cambiaron `model/` y las
-suscripciones de Realtime de los hooks (`useCargas` y `useTrabajos`), que
-nombran la tabla y la columna del filtro.
+suscripciones de Realtime, que nombran la tabla y la columna del filtro. Desde
+la Etapa 10 esas suscripciones también están en `model/` (`tiempoReal.ts`).
 
 ## Componentes compartidos (`shared/ui/`)
 
@@ -228,6 +232,72 @@ Las pantallas tienen URL propia con React Router 7 en modo biblioteca
   worker de la PWA (`generateSW`) responde las navegaciones con `index.html`:
   recargar o abrir un enlace directo no da 404.
 
+## Datos del servidor
+
+TanStack Query 5 maneja la carga, la caché y la actualización de los datos de
+Supabase. El cliente está en `app/clienteConsultas.ts` y `App.tsx` lo monta con
+`QueryClientProvider`.
+
+**Claves.** Cada feature define sus claves en un solo archivo,
+`hooks/claves<Feature>.ts`. La primera parte es el nombre de la feature, así se
+puede invalidar todo lo suyo de una vez:
+
+| Clave | Qué trae |
+|---|---|
+| `clavesAcceso.perfil(usuarioId)` | Nombre guardado de la persona |
+| `clavesTrabajos.miembros(usuarioId)` | Trabajos en los que participa, con su rol |
+| `clavesCargas.actividad(trabajoId, trabajosConFijados)` | Destinos, descargas, lotes, campos, bitácora y descargas ajenas del trabajo |
+
+`clavesCargas.trabajo(trabajoId)` es el prefijo de todo lo de un trabajo, y
+`clavesTrabajos.todo` y `clavesCargas.todo` el de cada feature.
+
+**Consultas.** Los hooks usan `useQuery` con una función de `model/`. Cuando
+falta la conexión, la sesión o el trabajo, la consulta queda apagada con
+`skipToken`. Los hooks devuelven lo mismo que antes (`miembros`, `destinos`,
+`cargando`, `error`...), así las rutas y las vistas no cambiaron:
+
+- `cargando` es la primera carga (`isLoading`). Una recarga en segundo plano
+  sigue mostrando los datos anteriores.
+- `trabajos.listo` dice si ya llegó la primera respuesta para esa persona.
+- En `useCargas`, si solo cambian los trabajos con destinos fijados se muestra
+  lo anterior mientras llega lo nuevo (`placeholderData`). Otro trabajo arranca
+  vacío.
+- El campo y el lote elegidos se guardan como elección. Si ya no existen (por
+  ejemplo, se eliminó el lote), se usa el primero que quede.
+
+**Acciones.** Las acciones (crear, editar, cerrar, eliminar...) pasan por
+`useAccionServidor` (`shared/hooks/`), una `useMutation` que recibe la función
+de `model/` que guarda el cambio. Cuando sale bien, invalida las consultas de
+la feature y espera los datos nuevos. Recién ahí el hook muestra el aviso y,
+si corresponde, cambia de pestaña. `ocupado` dice qué se está guardando (el id
+del destino, `'lot'`...), para que la vista lo marque. Las validaciones siguen
+en los hooks, antes de llamar a la acción. Guardar el nombre del perfil usa
+`setQueryData` en lugar de invalidar, porque ya se sabe cómo queda.
+
+**Errores.** Cada feature sigue mostrando un solo mensaje de error, como antes:
+el de la última acción o, si no hay, el de la consulta (`useErrorVisible` en
+`shared/hooks/`). `establecerError('')` también oculta el error que tenga la
+consulta en ese momento.
+
+**Realtime.** Las suscripciones están en `model/tiempoReal.ts` de cada feature
+(`escucharActividadDelTrabajo` y `escucharCambiosDeTrabajos`). Devuelven la
+función que cierra el canal. El hook se suscribe en un `useEffect` y lo cierra
+al salir de la pantalla o al cambiar de trabajo. Cuando llega un evento,
+invalida `clavesCargas.trabajo(trabajoId)` o `clavesTrabajos.miembros(usuarioId)`,
+y TanStack Query vuelve a pedir los datos: el estado no se modifica a mano.
+
+**Opciones del cliente:**
+
+- `retry: 1`: un reintento, para que el error se vea rápido.
+- `networkMode: 'always'` en consultas y mutaciones. Sin conexión se intenta
+  igual y se muestra el error, como antes. Con el valor por defecto (`'online'`)
+  la acción quedaría en "Guardando…" hasta que vuelva la red, y se perdería si
+  se cierra la app.
+- Al volver a la app (foco de la ventana) o al recuperar la conexión, las
+  consultas se vuelven a pedir en segundo plano.
+- Al cerrar sesión, `RaizApp` vacía la caché (`clienteConsultas.clear()`): no
+  quedan datos de la cuenta en el dispositivo.
+
 ## Idioma de los nombres
 
 Todo lo que nombramos nosotros va en español (variables, funciones, tipos,
@@ -238,19 +308,20 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 9 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 10 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
 - Hay tres features: `acceso`, `trabajos` y `cargas`. La administración de lotes
   y campos vive dentro de `cargas`.
-- Lo compartido está en `src/shared/` (`ui/`, `lib/`, `utils/`, `styles/`,
-  `types/`).
-- `src/app/` tiene `main.tsx`, `App.tsx`, el enrutador, la ruta raíz y las
-  rutas (ver "Rutas"). `index.html` carga `/src/app/main.tsx`.
+- Lo compartido está en `src/shared/` (`ui/`, `hooks/`, `lib/`, `utils/`,
+  `styles/`, `types/`).
+- `src/app/` tiene `main.tsx`, `App.tsx`, el cliente de TanStack Query, el
+  enrutador, la ruta raíz y las rutas (ver "Rutas" y "Datos del servidor"). `index.html` carga `/src/app/main.tsx`.
 - El alias `@/` apunta a `src/` (en `tsconfig.json` y `vite.config.ts`).
 - La base de datos está en español, con los roles `carrero` y `observador`
   (Etapa 8).
-- Los datos del servidor se cargan con estado manual en los hooks.
+- Los datos del servidor los maneja TanStack Query, invalidado por Realtime
+  (ver "Datos del servidor").
 
 Cada etapa del plan cierra una de estas diferencias.
