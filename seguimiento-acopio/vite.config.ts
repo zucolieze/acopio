@@ -27,26 +27,61 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['pwa-192x192.svg'],
+      includeAssets: ['pwa-192x192.svg', 'apple-touch-icon.png'],
+      workbox: {
+        // assetlinks.json lo lee Android para vincular la app de Play con el
+        // dominio: el service worker no lo tiene que reemplazar por index.html.
+        navigateFallbackDenylist: [/^\/\.well-known\//],
+      },
+      // Manifest para instalar la PWA y para empaquetarla como TWA en Play Store
+      // (ver docs/PLAY-STORE.md). `id` no se cambia nunca: identifica la app
+      // instalada.
       manifest: {
+        id: '/',
+        start_url: '/',
+        scope: '/',
         name: 'Acopio | Seguimiento de cosecha',
         short_name: 'Acopio',
         description: 'Seguimiento simple y en tiempo real de cada descarga de cereal.',
+        lang: 'es-AR',
+        dir: 'ltr',
         theme_color: '#173f35',
         background_color: '#f6f7f2',
         display: 'standalone',
+        orientation: 'any',
+        categories: ['business', 'productivity'],
         icons: [
+          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           {
-            src: '/pwa-192x192.svg',
-            sizes: '192x192',
-            type: 'image/svg+xml',
-            purpose: 'any',
+            src: '/pwa-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          { src: '/pwa-512x512.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
+        screenshots: [
+          {
+            src: '/capturas/celular-activos.png',
+            sizes: '720x1440',
+            type: 'image/png',
+            form_factor: 'narrow',
+            label: 'Destinos activos con los kilos de cada descarga',
           },
           {
-            src: '/pwa-512x512.svg',
-            sizes: '512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
+            src: '/capturas/celular-reportes.png',
+            sizes: '720x1440',
+            type: 'image/png',
+            form_factor: 'narrow',
+            label: 'Resumen de pesadas y descarga para Excel',
+          },
+          {
+            src: '/capturas/pc-reportes.png',
+            sizes: '1920x1080',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Tabla de pesadas con filtros y totales',
           },
         ],
       },
