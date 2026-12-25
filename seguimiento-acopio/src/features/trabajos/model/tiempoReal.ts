@@ -13,7 +13,7 @@ export function escucharCambiosDeTrabajos(
   alCambiar: () => void,
 ) {
   const canal = conexion
-    .channel(`group-memberships-${usuarioId}`)
+    .channel(`trabajos-de-usuario-${usuarioId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'trabajos' }, alCambiar)
     .subscribe()
 
