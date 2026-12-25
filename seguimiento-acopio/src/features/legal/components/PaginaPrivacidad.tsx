@@ -80,16 +80,21 @@ export function PaginaPrivacidad() {
       <p>
         Mientras tengas la cuenta. Cuando se elimina una descarga, un destino o un
         trabajo, deja de verse, pero el movimiento queda en el historial del
-        trabajo. Si pedís la baja de tu cuenta, borramos tus datos personales.
-        Los datos que cargaste en un trabajo compartido pueden quedar en ese
+        trabajo. Cuando eliminás tu cuenta, se borran en el momento tu correo, tu
+        nombre y tu lugar en cada trabajo, y dejan de verse los trabajos donde eras
+        la única persona. Lo que cargaste en un trabajo compartido queda en ese
         trabajo, sin tu nombre, para no alterar las cuentas del grupo.{' '}
-        <Pendiente>confirmar este criterio y el plazo para borrar los datos</Pendiente>
+        <Pendiente>confirmar este criterio y cuánto tardan en borrarse las copias de seguridad de Supabase</Pendiente>
       </p>
 
       <h2>Tus derechos y cómo pedir la baja</h2>
       <p>
-        Podés pedir ver, corregir o borrar tus datos, o dar de baja tu cuenta,
-        escribiendo a <Pendiente>correo de contacto</Pendiente>. Te respondemos
+        Podés eliminar tu cuenta desde la app, en <strong>Mi cuenta</strong>. Los
+        pasos están en <Link to="/eliminar-cuenta">Eliminar tu cuenta</Link>.
+      </p>
+      <p>
+        También podés pedir ver, corregir o borrar tus datos, o dar de baja tu
+        cuenta, escribiendo a <Pendiente>correo de contacto</Pendiente>. Te respondemos
         dentro de los{' '}
         <Pendiente>plazo de respuesta, por ejemplo 10 días hábiles</Pendiente>.
       </p>

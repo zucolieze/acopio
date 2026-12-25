@@ -61,8 +61,10 @@ export function PaginaTerminos() {
 
       <h2>Baja</h2>
       <p>
-        Podés dejar de usar la app cuando quieras y pedir la baja de tu cuenta
-        escribiendo a <Pendiente>correo de contacto</Pendiente>. Podemos suspender una
+        Podés dejar de usar la app cuando quieras y{' '}
+        <Link to="/eliminar-cuenta">eliminar tu cuenta</Link> desde{' '}
+        <strong>Mi cuenta</strong>, o pedir la baja escribiendo a{' '}
+        <Pendiente>correo de contacto</Pendiente>. Podemos suspender una
         cuenta que no cumpla estos términos. Qué pasa con tus datos está explicado
         en la <Link to="/privacidad">política de privacidad</Link>.
       </p>
