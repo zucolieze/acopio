@@ -100,6 +100,29 @@ export type CambiosDestino = Partial<
 export type CambiosLote = { cereal?: string; hectareas?: number | null }
 export type Pestana = 'activos' | 'nuevo' | 'historial' | 'lotes' | 'info'
 
+const pestanas: readonly string[] = ['activos', 'nuevo', 'historial', 'lotes', 'info'] satisfies Pestana[]
+
+/** Pestañas que ve cada rol en el tablero, en orden. */
+export function pestanasDelTablero(esCarrero: boolean): { id: Pestana; etiqueta: string }[] {
+  return esCarrero
+    ? [
+        { id: 'activos', etiqueta: 'Activos' },
+        { id: 'nuevo', etiqueta: 'Nuevo' },
+        { id: 'historial', etiqueta: 'Historial' },
+      ]
+    : [
+        { id: 'activos', etiqueta: 'Activos' },
+        { id: 'historial', etiqueta: 'Destinos' },
+        { id: 'lotes', etiqueta: 'Lotes' },
+        { id: 'info', etiqueta: 'Info' },
+      ]
+}
+
+/** Si un texto (por ejemplo, un tramo de la URL) es el nombre de una pestaña del tablero. */
+export function esPestana(valor: unknown): valor is Pestana {
+  return typeof valor === 'string' && pestanas.includes(valor)
+}
+
 /** Todo lo que se muestra de un trabajo, ya convertido a tipos del dominio. */
 /** Kilos que cosechó gente que todavía no usa la app; los carga el observador. */
 export type DescargaAjena = {

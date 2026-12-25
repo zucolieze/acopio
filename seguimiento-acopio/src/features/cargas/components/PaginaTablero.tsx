@@ -20,6 +20,7 @@ import type {
   Pestana,
   IntegranteDelTrabajo,
 } from '../tipos'
+import { pestanasDelTablero } from '../tipos'
 import { ListaBitacora } from './ListaBitacora'
 import {
   ResumenCapacidad,
@@ -83,7 +84,7 @@ type PropsPaginaTablero = {
   alVolverAlMenu: () => void
   alCerrarSesion: () => void
   alAlternarModoAdmin: () => void
-  alCopiarCodigoInvitacion: () => void
+  alCopiarEnlaceInvitacion: () => void
   alCambiarPestana: (pestana: Pestana) => void
   alCambiarLoteActivo: (loteId: string) => void
   alCambiarNombreLoteNuevo: (valor: string) => void
@@ -126,18 +127,7 @@ type PropsPaginaTablero = {
 
 export function PaginaTablero(props: PropsPaginaTablero) {
   const trabajoId = props.miembro.trabajoId
-  const pestanas: { id: Pestana; etiqueta: string }[] = props.esCarrero
-    ? [
-        { id: 'activos', etiqueta: 'Activos' },
-        { id: 'nuevo', etiqueta: 'Nuevo' },
-        { id: 'historial', etiqueta: 'Historial' },
-      ]
-    : [
-        { id: 'activos', etiqueta: 'Activos' },
-        { id: 'historial', etiqueta: 'Destinos' },
-        { id: 'lotes', etiqueta: 'Lotes' },
-        { id: 'info', etiqueta: 'Info' },
-      ]
+  const pestanas = pestanasDelTablero(props.esCarrero)
   const pestana: Pestana = pestanas.some((elemento) => elemento.id === props.pestana) ? props.pestana : 'activos'
 
   const lotesDisponibles = props.lotes.filter((lote) => lote.eliminadoEn === null)
@@ -535,7 +525,7 @@ export function PaginaTablero(props: PropsPaginaTablero) {
                 puedeEditar
                 codigoAcotado
                 tieneDestinosActivos={destinosActivosPropios.length > 0}
-                alCopiarCodigoInvitacion={props.alCopiarCodigoInvitacion}
+                alCopiarEnlaceInvitacion={props.alCopiarEnlaceInvitacion}
                 alRenombrar={props.alRenombrarTrabajo}
                 alArchivar={props.alArchivarTrabajo}
                 alEliminar={props.alEliminarTrabajo}
@@ -586,7 +576,7 @@ export function PaginaTablero(props: PropsPaginaTablero) {
               ocupado={props.ocupado === 'group'}
               puedeEditar={false}
               tieneDestinosActivos={destinosActivosPropios.length > 0}
-              alCopiarCodigoInvitacion={props.alCopiarCodigoInvitacion}
+              alCopiarEnlaceInvitacion={props.alCopiarEnlaceInvitacion}
               alRenombrar={props.alRenombrarTrabajo}
               alArchivar={props.alArchivarTrabajo}
               alEliminar={props.alEliminarTrabajo}
