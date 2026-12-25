@@ -155,7 +155,7 @@ alturas compactas de siempre.
 |---|---|---|---|
 | Ingreso, contraseña nueva y nombre | Tarjeta a todo el ancho | Tarjeta de 28rem centrada | Igual que tablet |
 | Modalidad | Una tarjeta debajo de otra | Dos tarjetas lado a lado, hasta 44rem | Igual que tablet |
-| Mi cuenta (`/cuenta`) | Recuadro de eliminar a todo el ancho | Recuadro de hasta 28rem, con más margen interno | Igual que tablet |
+| Mi cuenta (`/cuenta`) | Recuadro de eliminar a todo el ancho | Recuadro de hasta 35rem, con más margen interno | Igual que tablet |
 | Menú de trabajos | Cada opción con su formulario debajo | Tres opciones en fila; el formulario de la opción elegida se abre debajo, de 35rem y centrado | Igual que tablet |
 | Tablero (Activos, Historial, Destinos) | Una columna | Una columna; los campos de carga pasan a fila | Dos columnas de destinos |
 | Campo y lote (barra de arriba) | Selectores a todo el ancho | Selectores de hasta 28rem | Igual que tablet |
