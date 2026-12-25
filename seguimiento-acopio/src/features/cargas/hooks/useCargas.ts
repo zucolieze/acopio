@@ -6,6 +6,9 @@ import { ERROR_HUMEDAD, leerHumedad } from '@/shared/utils/humedad'
 import { leerGuardado, guardar } from '@/shared/utils/almacenamiento'
 import { esPatenteValida, normalizarPatente } from '@/shared/utils/patentes'
 import {
+  actualizarDescargaAjena as actualizarDescargaAjenaEnRepositorio,
+  agregarDescargaAjena as agregarDescargaAjenaEnRepositorio,
+  eliminarDescargaAjena as eliminarDescargaAjenaEnRepositorio,
   agregarDescarga as agregarDescargaEnRepositorio,
   cerrarDestino as cerrarDestinoEnRepositorio,
   crearDestino as crearDestinoEnRepositorio,
@@ -23,7 +26,17 @@ import {
   actualizarLote as actualizarLoteEnRepositorio,
   actualizarDatosLote as actualizarDatosLoteEnRepositorio,
 } from '../model/repositorioCargas'
-import type { Destino, Campo, Descarga, Lote, CambiosLote, Pestana, IntegranteDelTrabajo } from '../tipos'
+import type {
+  Destino,
+  Campo,
+  DatosDescargaAjena,
+  Descarga,
+  DescargaAjena,
+  Lote,
+  CambiosLote,
+  Pestana,
+  IntegranteDelTrabajo,
+} from '../tipos'
 
 type Conexion = ClienteSupabase
 
@@ -43,6 +56,7 @@ export function useCargas(
   const [integrantesTrabajo, establecerIntegrantesTrabajo] = useState<IntegranteDelTrabajo[]>([])
   const [bitacora, establecerBitacora] = useState<Awaited<ReturnType<typeof obtenerActividadDelTrabajo>>['bitacora']>([])
   const [nombresPerfiles, establecerNombresPerfiles] = useState<Record<string, string>>({})
+  const [descargasAjenas, establecerDescargasAjenas] = useState<DescargaAjena[]>([])
   const [loteActivoId, establecerLoteActivoId] = useState('')
   const [campoActivoId, establecerCampoActivoId] = useState('')
   const [nombreLoteNuevo, establecerNombreLoteNuevo] = useState('')
@@ -83,6 +97,7 @@ export function useCargas(
       establecerIntegrantesTrabajo(actividad.integrantes)
       establecerBitacora(actividad.bitacora)
       establecerNombresPerfiles(actividad.nombresPerfiles)
+      establecerDescargasAjenas(actividad.descargasAjenas)
       establecerCampoActivoId((actual) =>
         actividad.campos.some((campo) => campo.id === actual)
           ? actual
@@ -110,6 +125,7 @@ export function useCargas(
     establecerIntegrantesTrabajo([])
     establecerBitacora([])
     establecerNombresPerfiles({})
+    establecerDescargasAjenas([])
     establecerCampoActivoId('')
     establecerLoteActivoId('')
     establecerEstadoPestana(leerGuardado<Pestana>(`tab:${trabajoId}`) ?? 'activos')
@@ -132,6 +148,7 @@ export function useCargas(
         establecerIntegrantesTrabajo(actividad.integrantes)
         establecerBitacora(actividad.bitacora)
         establecerNombresPerfiles(actividad.nombresPerfiles)
+        establecerDescargasAjenas(actividad.descargasAjenas)
         const primerCampo = actividad.campos[0]
         const primerLote = actividad.lotes.find(
           (lote) => lote.eliminadoEn === null && lote.campoId === primerCampo?.id,
@@ -182,6 +199,16 @@ export function useCargas(
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'fields' },
+        () => void recargar().catch(() => undefined),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'external_loads',
+          filter: `group_id=eq.${trabajoId}`,
+        },
         () => void recargar().catch(() => undefined),
       )
       .subscribe((estado) => {
@@ -608,6 +635,74 @@ export function useCargas(
     [conexion, recargar],
   )
 
+  // Guarda una descarga ajena nueva (existente = null) o corrige una existente.
+  const guardarDescargaAjena = useCallback(
+    async (existente: DescargaAjena | null, datos: DatosDescargaAjena) => {
+      if (!conexion) return false
+      const kilos = Number(datos.kilos.replace(',', '.'))
+      if (!Number.isFinite(kilos) || kilos <= 0) {
+        establecerError('Ingresá una cantidad de kilos mayor a cero.')
+        return false
+      }
+      const fecha = datos.fecha ? new Date(datos.fecha) : new Date()
+      if (Number.isNaN(fecha.getTime())) {
+        establecerError('Ingresá una fecha y hora válidas.')
+        return false
+      }
+      const valores = {
+        loteId: datos.loteId,
+        destinoId: datos.destinoId || null,
+        sumaAlDestino: Boolean(datos.destinoId) && datos.sumaAlDestino,
+        duenio: datos.duenio.trim() || null,
+        kilos,
+        fecha,
+      }
+      establecerOcupado(existente?.id ?? datos.loteId)
+      establecerError('')
+      try {
+        if (existente) await actualizarDescargaAjenaEnRepositorio(conexion, existente.id, valores)
+        else await agregarDescargaAjenaEnRepositorio(conexion, valores)
+        establecerAviso(existente ? 'Descarga ajena actualizada.' : 'Descarga ajena sumada al lote.')
+        await recargar()
+        return true
+      } catch (errorGuardar) {
+        establecerError(mensajeDeError(errorGuardar))
+        return false
+      } finally {
+        establecerOcupado('')
+      }
+    },
+    [conexion, recargar],
+  )
+
+  const eliminarDescargaAjena = useCallback(
+    async (descargaAjena: DescargaAjena) => {
+      if (!conexion) return
+      establecerOcupado(descargaAjena.id)
+      establecerError('')
+      try {
+        await eliminarDescargaAjenaEnRepositorio(conexion, descargaAjena.id)
+        establecerAviso('Descarga ajena eliminada.')
+        await recargar()
+      } catch (errorEliminar) {
+        establecerError(mensajeDeError(errorEliminar))
+      } finally {
+        establecerOcupado('')
+      }
+    },
+    [conexion, recargar],
+  )
+
+  // Kilos de descargas ajenas que suman al total de cada destino.
+  const kilosAjenosPorDestino = useMemo(() => {
+    const porDestino = new Map<string, number>()
+    for (const descargaAjena of descargasAjenas) {
+      if (!descargaAjena.destinoId || !descargaAjena.sumaAlDestino) continue
+      porDestino.set(descargaAjena.destinoId, (porDestino.get(descargaAjena.destinoId) ?? 0) + descargaAjena.kilos)
+    }
+    return porDestino
+  }, [descargasAjenas])
+
   const descargasPorDestino = useMemo(() => {
     const porDestino = new Map<string, Descarga[]>()
     for (const descarga of descargas) {
@@ -649,6 +744,10 @@ export function useCargas(
     bitacora,
     nombresPerfiles,
     descargasPorDestino,
+    descargasAjenas,
+    kilosAjenosPorDestino,
+    guardarDescargaAjena,
+    eliminarDescargaAjena,
     // Solo cuentan los kilos de los lotes de este trabajo y de los destinos que
     // están en el historial: los destinos eliminados no suman.
     kilosTotales: descargas
@@ -656,7 +755,19 @@ export function useCargas(
         (descarga) =>
           idsLotesPropios.has(descarga.loteId) && !idsDestinosEliminados.has(descarga.destinoId),
       )
-      .reduce((total, descarga) => total + descarga.kilos, 0),
+      .reduce((total, descarga) => total + descarga.kilos, 0) +
+      // Las descargas ajenas cuentan en el campo salvo que sumen a un destino eliminado.
+      descargasAjenas
+        .filter(
+          (descargaAjena) =>
+            idsLotesPropios.has(descargaAjena.loteId) &&
+            !(
+              descargaAjena.sumaAlDestino &&
+              descargaAjena.destinoId &&
+              idsDestinosEliminados.has(descargaAjena.destinoId)
+            ),
+        )
+        .reduce((total, descargaAjena) => total + descargaAjena.kilos, 0),
     // Los destinos de otros trabajos aparecen activos solo si están fijados.
     destinosActivos: destinos.filter(
       (destino) =>

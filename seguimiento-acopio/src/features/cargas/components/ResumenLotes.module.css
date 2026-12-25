@@ -129,3 +129,24 @@
     min-height: var(--alto-tactil);
   }
 }
+
+.ajena {
+  color: var(--color-mostaza-texto);
+  font-weight: 650;
+}
+
+.accionesAjena {
+  display: flex;
+  gap: var(--espacio-075);
+}
+
+.accionesAjena button {
+  min-height: 2rem;
+  font-size: var(--texto-080);
+}
+
+@media (min-width: 42rem) {
+  .accionesAjena button {
+    min-height: var(--alto-tactil);
+  }
+}

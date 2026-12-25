@@ -1,0 +1,44 @@
+.formulario {
+  gap: var(--espacio-060);
+  margin-top: var(--espacio-050);
+  padding: var(--espacio-075);
+  border-radius: var(--radio-070);
+  background: var(--color-blanco);
+}
+
+.formulario label {
+  gap: var(--espacio-030);
+  font-size: var(--texto-085);
+}
+
+.formulario .casilla {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--espacio-050);
+}
+
+.casilla input {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 1.25rem;
+  flex: none;
+  padding: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-075);
+}
+
+@media (min-width: 42rem) {
+  .formulario {
+    max-width: var(--ancho-formulario);
+  }
+
+  /* El área táctil de la casilla incluye su texto: la etiqueta mide al menos 44 px. */
+  .formulario .casilla {
+    min-height: var(--alto-tactil);
+  }
+}
