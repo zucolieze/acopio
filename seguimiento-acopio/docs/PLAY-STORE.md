@@ -5,8 +5,9 @@ de Android que abre el sitio de Acopio a pantalla completa con Chrome, sin la
 barra del navegador. No es una app nativa (ver
 [decisiones/play-store-twa.md](decisiones/play-store-twa.md)).
 
-Este documento es el diagnóstico de la Etapa 13: qué cumple ya la app, qué falta
-en el código y qué tenés que hacer vos.
+Este documento es el diagnóstico de la Etapa 13: qué cumple la app, qué se hizo
+en el código en esa etapa y qué tenés que hacer vos. Las pruebas manuales de lo
+hecho están en [PRUEBAS-ETAPA-13.md](PRUEBAS-ETAPA-13.md).
 
 **Requisitos consultados el 25 de diciembre de 2026** en las fuentes oficiales
 de Google (lista al final). Google cambia estas reglas seguido: antes de cada
@@ -17,12 +18,12 @@ fuente oficial está marcado **(verificar)**.
 
 | Tema | Estado |
 |---|---|
-| La PWA se puede instalar (manifest, service worker, HTTPS) | Casi: faltan íconos PNG y campos del manifest |
-| Íconos PNG 192, 512 y "maskable" | Falta (código) |
-| Manifest completo (`id`, `scope`, `lang`, capturas) | Falta (código) |
-| `/.well-known/assetlinks.json` | Falta (código + huella que pegás vos) |
-| Página "sin conexión" | Falta (código) |
-| Eliminación de cuenta en la app y por URL web | Falta (código, con propuesta a confirmar) |
+| La PWA se puede instalar (manifest, service worker, HTTPS) | Hecho (Etapa 13); confirmalo en Chrome |
+| Íconos PNG 192, 512 y "maskable" | Hecho |
+| Manifest completo (`id`, `scope`, `lang`, capturas) | Hecho |
+| `/.well-known/assetlinks.json` | Hecho con marcadores: pegás el paquete y la huella |
+| Página "sin conexión" | Hecha |
+| Eliminación de cuenta en la app y por URL web | Hecha (`/cuenta` y `/eliminar-cuenta`); falta publicar la migración |
 | Política de privacidad pública | Hecha, con `TODO` que completás vos |
 | Dominio propio | Recomendado (vos) |
 | Cuenta de desarrollador, prueba cerrada, ficha, formularios | Vos |
@@ -46,7 +47,9 @@ fuente oficial está marcado **(verificar)**.
   español (Etapa 11). La configuración remota sigue pendiente (ver
   [ACCESO.md](ACCESO.md)).
 
-## Lo que falta en el código (lo hago en esta etapa)
+## Lo que se hizo en el código (Etapa 13)
+
+Esta era la lista de lo que faltaba. Todo quedó hecho en la rama de la Etapa 13.
 
 1. **Íconos PNG.** Chrome pide en el manifest un ícono de 192 px y uno de
    512 px; hoy solo hay SVG. Además, Android recorta los íconos con distintas
@@ -72,12 +75,15 @@ fuente oficial está marcado **(verificar)**.
    simple en español ("No hay conexión…", con un botón para reintentar) en
    lugar de los errores de cada pantalla o la pantalla de error del navegador.
    No es modo offline: no se guarda nada para cargar sin red.
-5. **Eliminación de cuenta** (ver la propuesta más abajo; espero tu
-   confirmación antes de implementarla):
-   - en la app, una opción "Eliminar mi cuenta" con confirmación;
-   - una página pública `/eliminar-cuenta` que explique cómo hacerlo y a quién
+5. **Eliminación de cuenta** (detalle en
+   [decisiones/eliminacion-de-cuenta.md](decisiones/eliminacion-de-cuenta.md)):
+   - en la app, **Mi cuenta** (`/cuenta`, desde la modalidad y el menú de
+     trabajos) con "Eliminar mi cuenta" y la confirmación de escribir
+     ELIMINAR. Borra la cuenta en el momento;
+   - la página pública `/eliminar-cuenta`, que explica cómo hacerlo y a quién
      escribir si no podés entrar. Es la "URL web" que pide Play;
-   - la política de privacidad actualizada con qué se borra y qué se conserva.
+   - la política de privacidad y los términos, actualizados con qué se borra
+     y qué se conserva.
 
 ## Eliminación de cuenta: lo que pide Google
 
@@ -123,8 +129,9 @@ Play Console ni genero claves.
    - Cambiá las contraseñas simples de las cuentas de prueba del remoto o
      borralas, y limpiá los datos de prueba
      ("Pasar a pruebas con usuarios finales" en SEGURIDAD.md).
-6. **Publicar el refactor** en `main` junto con las migraciones de las etapas 8
-   y 12, siguiendo [DEPLOY.md](DEPLOY.md).
+6. **Publicar el refactor** en `main` junto con las migraciones de las etapas
+   8, 12 y 13, siguiendo [DEPLOY.md](DEPLOY.md). Sin la de la Etapa 13, el
+   botón "Eliminar mi cuenta" da error.
 
 ### 2. Cuenta de desarrollador
 

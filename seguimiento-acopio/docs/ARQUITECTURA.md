@@ -155,6 +155,7 @@ alturas compactas de siempre.
 |---|---|---|---|
 | Ingreso, contraseña nueva y nombre | Tarjeta a todo el ancho | Tarjeta de 28rem centrada | Igual que tablet |
 | Modalidad | Una tarjeta debajo de otra | Dos tarjetas lado a lado, hasta 44rem | Igual que tablet |
+| Mi cuenta (`/cuenta`) | Recuadro de eliminar a todo el ancho | Recuadro de hasta 28rem, con más margen interno | Igual que tablet |
 | Menú de trabajos | Cada opción con su formulario debajo | Tres opciones en fila; el formulario de la opción elegida se abre debajo, de 35rem y centrado | Igual que tablet |
 | Tablero (Activos, Historial, Destinos) | Una columna | Una columna; los campos de carga pasan a fila | Dos columnas de destinos |
 | Campo y lote (barra de arriba) | Selectores a todo el ancho | Selectores de hasta 28rem | Igual que tablet |
@@ -189,8 +190,6 @@ cargas: `TarjetaDestino`, `ListaDestinos` y `FilaAcciones`.
   en el navegador de cada persona (`NavegacionGuardada` en
   `app/navegacionGuardada.ts`),
   porque cambiarlos haría perder la pantalla en la que estaban.
-- `createField` y `updateField` quedan sin renombrar: se borran en la verificación
-  final.
 
 ## Rutas
 
@@ -204,8 +203,10 @@ Las pantallas tienen URL propia con React Router 7 en modo biblioteca
 | `/unirse/:codigo` | Guarda el código de invitación y sigue a `/trabajos` | — |
 | `/privacidad` | Política de privacidad (feature `legal`) | nada: se ve sin sesión y sin esperar a Supabase |
 | `/terminos` | Términos de uso (feature `legal`) | nada: se ve sin sesión y sin esperar a Supabase |
+| `/eliminar-cuenta` | Cómo eliminar la cuenta y qué se borra (feature `legal`; la pide Play Store). Después de borrar una cuenta, la app llega acá con `cuentaEliminada` en el estado y muestra la confirmación | nada: se ve sin sesión y sin esperar a Supabase |
 | `/` | Lleva a donde quedó la persona en este dispositivo (o al menú si hay una invitación pendiente) | sesión |
 | `/modalidad` | Elegir modalidad | sesión |
+| `/cuenta` | Mi cuenta: nombre, correo y "Eliminar mi cuenta" (feature `acceso`). Se llega desde el pie de la modalidad y del menú de trabajos. No se guarda como última pantalla | sesión |
 | `/trabajos` | Menú de trabajos (crear, entrar, sumarse) | sesión y modalidad |
 | `/trabajos/:trabajoId` | Redirige a la última sección usada de ese trabajo | sesión y modalidad |
 | `/trabajos/:trabajoId/:seccion` | Tablero: `activos`, `nuevo`, `historial`, `lotes` o `info` | sesión, modalidad y participar del trabajo |
@@ -216,6 +217,14 @@ Las pantallas tienen URL propia con React Router 7 en modo biblioteca
   los comparte con las rutas hijas por `ContextoApp` (`app/contextoApp.ts`).
   Mientras Supabase lee la sesión (y el token que trae la URL al volver de
   Google o de un enlace) muestra "Cargando" y no redirige.
+- **Errores:** si una pantalla falla al dibujarse, se ve `PantallaError`
+  (`app/rutas/PantallaError.tsx`) en español, con "Volver a intentar" e "Ir al
+  inicio". Está como `errorElement` en las páginas públicas y en `RaizApp`.
+- **Sin red** (`useEnLinea` en `shared/hooks/`): si todavía no se cargó nada,
+  `RaizApp` muestra `PaginaSinConexion` ("No hay conexión", con
+  "Reintentar"). Si la app ya estaba en uso, solo aparece la franja
+  `AvisoSinConexion` arriba, así no se pierde lo que se estaba escribiendo. No
+  es modo offline: lo que se carga sin red da error, como siempre.
 - Las guardas están en `app/rutas/Guardas.tsx`: `RequiereSesion` (sin sesión
   manda a `/ingresar`; antes de seguir pide cambiar la clave o el nombre si
   hace falta y espera a que carguen los trabajos) y `RequiereModalidad` (sin
@@ -285,7 +294,8 @@ el de la última acción o, si no hay, el de la consulta (`useErrorVisible` en
 consulta en ese momento.
 
 **Realtime.** Las suscripciones están en `model/tiempoReal.ts` de cada feature
-(`escucharActividadDelTrabajo` y `escucharCambiosDeTrabajos`). Devuelven la
+(`escucharActividadDelTrabajo` y `escucharCambiosDeTrabajos`), con los canales
+`actividad-trabajo-<id>` y `trabajos-de-usuario-<id>`. Devuelven la
 función que cierra el canal. El hook se suscribe en un `useEffect` y lo cierra
 al salir de la pantalla o al cambiar de trabajo. Cuando llega un evento,
 invalida `clavesCargas.trabajo(trabajoId)` o `clavesTrabajos.miembros(usuarioId)`,
@@ -300,8 +310,8 @@ y TanStack Query vuelve a pedir los datos: el estado no se modifica a mano.
   se cierra la app.
 - Al volver a la app (foco de la ventana) o al recuperar la conexión, las
   consultas se vuelven a pedir en segundo plano.
-- Al cerrar sesión, `RaizApp` vacía la caché (`clienteConsultas.clear()`): no
-  quedan datos de la cuenta en el dispositivo.
+- Al cerrar sesión o eliminar la cuenta, `RaizApp` vacía la caché
+  (`clienteConsultas.clear()`): no quedan datos de la cuenta en el dispositivo.
 
 Los reportes no escuchan Realtime: se vuelven a pedir al abrir la pantalla, al
 volver a la ventana o con el botón "Actualizar". La API de Supabase devuelve

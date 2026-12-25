@@ -140,6 +140,8 @@ a mano desde el panel de Supabase. En orden:
 | `20261118110000_anyone_can_restore.sql` | Cualquier integrante del trabajo puede restaurar y reactivar destinos (temporal) |
 | `20261225100000_external_loads.sql` | Descargas ajenas: kilos de gente que todavía no usa la app, sobre un lote, con destino y dueño opcionales (hotfix publicado en `main`) |
 | `20261226100000_base_en_espaniol.sql` | Etapa 8: tablas, columnas, funciones, disparadores y políticas en español; roles `carrero` y `observador`; claves del historial de humedad en español; los controles de cereal cuentan las descargas ajenas. Se publica junto con el frontend (ver [DEPLOY.md](DEPLOY.md)) |
+| `20261227100000_vistas_de_lectura.sql` | Etapa 12: vistas `vista_pesadas` y `vista_destinos` para Reportes y lectores externos |
+| `20261228100000_eliminar_mi_cuenta.sql` | Etapa 13: función `eliminar_mi_cuenta()` para que cada persona borre su cuenta (ver [decisiones/eliminacion-de-cuenta.md](decisiones/eliminacion-de-cuenta.md)) |
 
 Las migraciones anteriores a la Etapa 8 usan los nombres en inglés de entonces
 (por ejemplo `groups` o `loads`, y los roles viejos): son historia y no se

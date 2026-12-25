@@ -228,6 +228,7 @@ su índice.
 | `create_group` | `crear_trabajo` |
 | `destination_cereal_conflict` | `destino_tiene_cereal_mezclado` |
 | `destination_has_my_lots` | `destino_tiene_mis_lotes` |
+| — (nueva en la Etapa 13) | `eliminar_mi_cuenta` |
 | `ensure_default_work_structure` | `asegurar_estructura_inicial_trabajo` |
 | `handle_new_user` | `manejar_usuario_nuevo` |
 | `has_role_for_destination` | `tiene_rol_para_destino` |
@@ -366,8 +367,8 @@ Archivos: `authRepository.ts` → `repositorioAcceso.ts`, `groupsRepository.ts` 
 | `updateGroup` | `actualizarTrabajo` |
 | `softDeleteGroup` | `eliminarTrabajo` |
 | `fetchGroupActivity` | `obtenerActividadDelTrabajo` |
-| `createField` | no se renombra: se borra en la verificación final (hoy sin uso) |
-| `updateField` | no se renombra: se borra en la verificación final (hoy sin uso) |
+| `createField` | borrado en la Etapa 13 (no se usaba) |
+| `updateField` | borrado en la Etapa 13 (no se usaba) |
 | `createLot` | `crearLote` |
 | `updateLot` | `actualizarLote` |
 | `updateLotDetails` | `actualizarDatosLote` |
