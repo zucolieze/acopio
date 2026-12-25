@@ -549,6 +549,18 @@ export default function AppController() {
       onCreateLot={() => void loads.createLot()}
       onRenameLot={(lot, name) => void loads.editLot(lot, name)}
       onUpdateLot={(lot, changes) => void loads.updateLotDetails(lot, changes)}
+      externalLoads={loads.externalLoads}
+      externalKgByDestination={loads.externalKgByDestination}
+      onSaveExternalLoad={(existing, input) => {
+        clearNotices()
+        return loads.saveExternalLoad(existing, input)
+      }}
+      onDeleteExternalLoad={(externalLoad) => {
+        if (window.confirm(`¿Eliminar la descarga ajena de ${externalLoad.kg.toLocaleString('es-AR')} kg?`)) {
+          clearNotices()
+          void loads.deleteExternalLoad(externalLoad)
+        }
+      }}
       onDeleteLot={handleDeleteLot}
       onRenameGroup={(name) => {
         if (selectedMembership) void groups.rename(selectedMembership.groupId, name)

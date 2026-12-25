@@ -103,6 +103,20 @@ type Load = {
   deleted_at: string | null
 }
 
+type ExternalLoad = {
+  id: string
+  group_id: string
+  lot_id: string
+  destination_id: string | null
+  counts_in_destination: boolean
+  owner_name: string | null
+  kg: number
+  date: string
+  created_by: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
 type ChangeAudit = {
   id: string
   group_id: string
@@ -139,6 +153,7 @@ export type Database = {
         'destination_id' | 'kg',
         { created_by: string }
       >
+      external_loads: TableDefinition<ExternalLoad, 'lot_id' | 'kg'>
       change_audit: TableDefinition<ChangeAudit, 'group_id' | 'entity_type' | 'entity_id' | 'action' | 'changes'>
     }
     Views: Record<string, never>

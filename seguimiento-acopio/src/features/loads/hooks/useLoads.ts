@@ -6,24 +6,37 @@ import { HUMIDITY_ERROR, parseHumidity } from '../../../utils/humidity'
 import { readStored, writeStored } from '../../../utils/storage'
 import { isValidPlate, normalizePlate } from '../../../utils/plates'
 import {
+  addExternalLoad as addExternalLoadToRepository,
   addLoad as addLoadToRepository,
   closeDestination as closeDestinationInRepository,
   createDestination as createDestinationInRepository,
   createLot as createLotInRepository,
   fetchGroupActivity,
   softDeleteDestination,
+  softDeleteExternalLoad as softDeleteExternalLoadInRepository,
   restoreDestination as restoreDestinationInRepository,
   reopenDestination as reopenDestinationInRepository,
   setDestinationPinned as setDestinationPinnedInRepository,
   softDeleteLoad,
   softDeleteLot,
   updateDestination as updateDestinationInRepository,
+  updateExternalLoad as updateExternalLoadInRepository,
   updateLoad as updateLoadInRepository,
   updateLoadAttribution,
   updateLot as updateLotInRepository,
   updateLotDetails as updateLotDetailsInRepository,
 } from '../model/loadsRepository'
-import type { Destination, Field, Load, Lot, LotChanges, Tab, WorkMember } from '../types'
+import type {
+  Destination,
+  ExternalLoad,
+  ExternalLoadInput,
+  Field,
+  Load,
+  Lot,
+  LotChanges,
+  Tab,
+  WorkMember,
+} from '../types'
 
 type Client = SupabaseClient<Database>
 
@@ -43,6 +56,7 @@ export function useLoads(
   const [workMembers, setWorkMembers] = useState<WorkMember[]>([])
   const [audits, setAudits] = useState<Awaited<ReturnType<typeof fetchGroupActivity>>['audits']>([])
   const [profileNames, setProfileNames] = useState<Record<string, string>>({})
+  const [externalLoads, setExternalLoads] = useState<ExternalLoad[]>([])
   const [activeLotId, setActiveLotId] = useState('')
   const [activeFieldId, setActiveFieldId] = useState('')
   const [newLotName, setNewLotName] = useState('')
@@ -83,6 +97,7 @@ export function useLoads(
       setWorkMembers(activity.workMembers)
       setAudits(activity.audits)
       setProfileNames(activity.profileNames)
+      setExternalLoads(activity.externalLoads)
       setActiveFieldId((current) =>
         activity.fields.some((field) => field.id === current)
           ? current
@@ -110,6 +125,7 @@ export function useLoads(
     setWorkMembers([])
     setAudits([])
     setProfileNames({})
+    setExternalLoads([])
     setActiveFieldId('')
     setActiveLotId('')
     setTabState(readStored<Tab>(`tab:${groupId}`) ?? 'activos')
@@ -132,6 +148,7 @@ export function useLoads(
         setWorkMembers(activity.workMembers)
         setAudits(activity.audits)
         setProfileNames(activity.profileNames)
+        setExternalLoads(activity.externalLoads)
         const firstField = activity.fields[0]
         const firstLot = activity.lots.find(
           (lot) => lot.deleted_at === null && lot.field_id === firstField?.id,
@@ -182,6 +199,16 @@ export function useLoads(
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'fields' },
+        () => void refresh().catch(() => undefined),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'external_loads',
+          filter: `group_id=eq.${groupId}`,
+        },
         () => void refresh().catch(() => undefined),
       )
       .subscribe((status) => {
@@ -608,6 +635,77 @@ export function useLoads(
     [client, refresh],
   )
 
+  // Guarda una descarga ajena nueva (existing = null) o corrige una existente.
+  const saveExternalLoad = useCallback(
+    async (existing: ExternalLoad | null, input: ExternalLoadInput) => {
+      if (!client) return false
+      const kg = Number(input.kilos.replace(',', '.'))
+      if (!Number.isFinite(kg) || kg <= 0) {
+        setError('Ingresá una cantidad de kilos mayor a cero.')
+        return false
+      }
+      const date = input.date ? new Date(input.date) : new Date()
+      if (Number.isNaN(date.getTime())) {
+        setError('Ingresá una fecha y hora válidas.')
+        return false
+      }
+      const values = {
+        lotId: input.lotId,
+        destinationId: input.destinationId || null,
+        countsInDestination: Boolean(input.destinationId) && input.countsInDestination,
+        ownerName: input.ownerName.trim() || null,
+        kg,
+        date: date.toISOString(),
+      }
+      setBusy(existing?.id ?? input.lotId)
+      setError('')
+      try {
+        if (existing) await updateExternalLoadInRepository(client, existing.id, values)
+        else await addExternalLoadToRepository(client, values)
+        setNotice(existing ? 'Descarga ajena actualizada.' : 'Descarga ajena sumada al lote.')
+        await refresh()
+        return true
+      } catch (saveError) {
+        setError(messageFromError(saveError))
+        return false
+      } finally {
+        setBusy('')
+      }
+    },
+    [client, refresh],
+  )
+
+  const deleteExternalLoad = useCallback(
+    async (externalLoad: ExternalLoad) => {
+      if (!client) return
+      setBusy(externalLoad.id)
+      setError('')
+      try {
+        await softDeleteExternalLoadInRepository(client, externalLoad.id)
+        setNotice('Descarga ajena eliminada.')
+        await refresh()
+      } catch (deleteError) {
+        setError(messageFromError(deleteError))
+      } finally {
+        setBusy('')
+      }
+    },
+    [client, refresh],
+  )
+
+  // Kilos de descargas ajenas que suman al total de cada destino.
+  const externalKgByDestination = useMemo(() => {
+    const byDestination = new Map<string, number>()
+    for (const externalLoad of externalLoads) {
+      if (!externalLoad.destination_id || !externalLoad.counts_in_destination) continue
+      byDestination.set(
+        externalLoad.destination_id,
+        (byDestination.get(externalLoad.destination_id) ?? 0) + externalLoad.kg,
+      )
+    }
+    return byDestination
+  }, [externalLoads])
+
   const loadsByDestination = useMemo(() => {
     const byDestination = new Map<string, Load[]>()
     for (const load of loads) {
@@ -649,6 +747,10 @@ export function useLoads(
     audits,
     profileNames,
     loadsByDestination,
+    externalLoads,
+    externalKgByDestination,
+    saveExternalLoad,
+    deleteExternalLoad,
     // Solo cuentan los kilos de los lotes de este trabajo y de los destinos que
     // están en el historial: los destinos eliminados no suman.
     totalKilos: loads
@@ -656,7 +758,19 @@ export function useLoads(
         (load) =>
           ownLotIds.has(load.lot_id) && !deletedDestinationIds.has(load.destination_id),
       )
-      .reduce((total, load) => total + load.kg, 0),
+      .reduce((total, load) => total + load.kg, 0) +
+      // Las descargas ajenas cuentan en el campo salvo que sumen a un destino eliminado.
+      externalLoads
+        .filter(
+          (externalLoad) =>
+            ownLotIds.has(externalLoad.lot_id) &&
+            !(
+              externalLoad.counts_in_destination &&
+              externalLoad.destination_id &&
+              deletedDestinationIds.has(externalLoad.destination_id)
+            ),
+        )
+        .reduce((total, externalLoad) => total + externalLoad.kg, 0),
     // Los destinos de otros trabajos aparecen activos solo si están fijados.
     activeDestinations: destinations.filter(
       (destination) =>

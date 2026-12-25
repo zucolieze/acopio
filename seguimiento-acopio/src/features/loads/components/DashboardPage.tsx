@@ -8,6 +8,8 @@ import type {
   ChangeAudit,
   Destination,
   DestinationChanges,
+  ExternalLoad,
+  ExternalLoadInput,
   Field,
   Load,
   Lot,
@@ -81,6 +83,10 @@ type DashboardPageProps = {
   onRenameLot: (lot: Lot, name: string) => void
   onDeleteLot: (lot: Lot) => void
   onUpdateLot: (lot: Lot, changes: LotChanges) => void
+  externalLoads: ExternalLoad[]
+  externalKgByDestination: Map<string, number>
+  onSaveExternalLoad: (existing: ExternalLoad | null, input: ExternalLoadInput) => Promise<boolean>
+  onDeleteExternalLoad: (externalLoad: ExternalLoad) => void
   onRenameGroup: (name: string) => void
   onArchiveGroup: () => void
   onDeleteGroup: () => void
@@ -211,13 +217,15 @@ export function DashboardPage(props: DashboardPageProps) {
     const entries = props.loadsByDestination.get(destination.id) ?? []
     const audits = props.audits.filter((entry) => entry.destination_id === destination.id)
     const expanded = !props.isProvider || props.expandedHistory === destination.id
-    const total = entries.reduce((sum, entry) => sum + entry.kg, 0)
+    const extraKilos = props.externalKgByDestination.get(destination.id) ?? 0
+    const total = entries.reduce((sum, entry) => sum + entry.kg, 0) + extraKilos
     const ownDestination = destination.group_id === groupId
     const closed = destination.status === 'cerrado'
     const heading = (
       <DestinationHeading
         destination={destination}
         entries={entries}
+        extraKilos={extraKilos}
         closed={closed}
         deleted={deleted}
       />
@@ -255,6 +263,7 @@ export function DashboardPage(props: DashboardPageProps) {
                 <dd>
                   {formatKilos(total)} kg en {entries.length}{' '}
                   {entries.length === 1 ? 'descarga' : 'descargas'}
+                  {extraKilos > 0 ? ` (incluye ${formatKilos(extraKilos)} kg de descargas ajenas)` : ''}
                 </dd>
               </div>
               <div>
@@ -459,6 +468,7 @@ export function DashboardPage(props: DashboardPageProps) {
                     loadingLot={props.activeLotId ? lotLabel(props.activeLotId) : ''}
                     cerealMismatch={cerealMismatch(destination)}
                     entries={entries}
+                    extraKilos={props.externalKgByDestination.get(destination.id) ?? 0}
                     isProvider={props.isProvider}
                     busy={props.busy === destination.id}
                     kilos={props.loadKilos[destination.id] ?? ''}
@@ -545,6 +555,9 @@ export function DashboardPage(props: DashboardPageProps) {
               canEditHectares
               busy={props.busy}
               onUpdateLot={props.onUpdateLot}
+              externalLoads={props.externalLoads}
+              onSaveExternalLoad={props.onSaveExternalLoad}
+              onDeleteExternalLoad={props.onDeleteExternalLoad}
               fieldName={fieldName}
               destinationNames={destinationNames}
               profileNames={props.profileNames}

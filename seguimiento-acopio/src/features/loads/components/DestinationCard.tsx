@@ -29,6 +29,8 @@ type DestinationCardProps = {
   onAddLoad: (kilos: string) => void
   onClose: (humidity: string) => void
   onDelete: () => void
+  /** Kilos de descargas ajenas que suman a este destino. */
+  extraKilos?: number
 }
 
 export function DestinationCard({
@@ -48,9 +50,10 @@ export function DestinationCard({
   onAddLoad,
   onClose,
   onDelete,
+  extraKilos = 0,
 }: DestinationCardProps) {
-  const total = entries.reduce((sum, entry) => sum + entry.kg, 0)
-  const isEmpty = entries.length === 0
+  const total = entries.reduce((sum, entry) => sum + entry.kg, 0) + extraKilos
+  const isEmpty = entries.length === 0 && extraKilos === 0
   const limitReached =
     destination.capacity_kg !== null && total >= destination.capacity_kg
 
@@ -69,6 +72,7 @@ export function DestinationCard({
       <DestinationHeading
         destination={destination}
         entries={entries}
+        extraKilos={extraKilos}
         compact={isProvider}
         action={
           pin && (
