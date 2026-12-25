@@ -5,11 +5,13 @@ import type {
   CambiosLote,
   Campo,
   Descarga,
+  DescargaAjena,
   Destino,
   EtapaHumedad,
   IntegranteDelTrabajo,
   Lote,
   RegistroBitacora,
+  ValoresDescargaAjena,
 } from '../tipos'
 
 // Filas de la base: no salen de model/.
@@ -19,6 +21,7 @@ export type FilaLote = Tablas['lots']['Row']
 export type FilaDestino = Tablas['destinations']['Row']
 export type FilaDescarga = Tablas['loads']['Row']
 export type FilaBitacora = Tablas['change_audit']['Row']
+export type FilaDescargaAjena = Tablas['external_loads']['Row']
 export type FilaIntegrante = Pick<Tablas['members']['Row'], 'user_id' | 'role'>
 
 const aFecha = (valor: string) => new Date(valor)
@@ -91,6 +94,34 @@ export function aDescarga(fila: FilaDescarga): Descarga {
     creadoPor: fila.created_by,
     creadoEn: aFecha(fila.created_at),
     eliminadoEn: aFechaOpcional(fila.deleted_at),
+  }
+}
+
+export function aDescargaAjena(fila: FilaDescargaAjena): DescargaAjena {
+  return {
+    id: fila.id,
+    trabajoId: fila.group_id,
+    loteId: fila.lot_id,
+    destinoId: fila.destination_id,
+    sumaAlDestino: fila.counts_in_destination,
+    duenio: fila.owner_name,
+    kilos: fila.kg,
+    fecha: aFecha(fila.date),
+    creadoPor: fila.created_by,
+    creadoEn: aFecha(fila.created_at),
+    eliminadoEn: aFechaOpcional(fila.deleted_at),
+  }
+}
+
+// El orden de los campos es el mismo que envía el hotfix de main.
+export function deValoresDescargaAjena(valores: ValoresDescargaAjena) {
+  return {
+    lot_id: valores.loteId,
+    destination_id: valores.destinoId,
+    counts_in_destination: valores.sumaAlDestino,
+    owner_name: valores.duenio,
+    kg: valores.kilos,
+    date: valores.fecha.toISOString(),
   }
 }
 
