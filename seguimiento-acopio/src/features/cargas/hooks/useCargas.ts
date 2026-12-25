@@ -3,7 +3,6 @@ import type { ClienteSupabase } from '@/shared/lib/supabase'
 import type { TipoDestino } from '@/shared/types/dominio'
 import { mensajeDeError } from '@/shared/utils/errores'
 import { ERROR_HUMEDAD, leerHumedad } from '@/shared/utils/humedad'
-import { leerGuardado, guardar } from '@/shared/utils/almacenamiento'
 import { esPatenteValida, normalizarPatente } from '@/shared/utils/patentes'
 import {
   actualizarDescargaAjena as actualizarDescargaAjenaEnRepositorio,
@@ -45,7 +44,9 @@ export function useCargas(
   trabajoId: string,
   usuarioId: string | undefined,
   /** Trabajos (separados por coma) donde la persona es carrero: de ahí se traen los destinos fijados. */
-  claveTrabajosConFijados = '',
+  claveTrabajosConFijados: string,
+  /** La pestaña vive en la URL: después de algunas acciones se pide ir a otra. */
+  navegarAPestana: (trabajoId: string, pestana: Pestana) => void,
 ) {
   const [destinos, establecerDestinos] = useState<Destino[]>([])
   const [descargas, establecerDescargas] = useState<Descarga[]>([])
@@ -61,7 +62,6 @@ export function useCargas(
   const [campoActivoId, establecerCampoActivoId] = useState('')
   const [nombreLoteNuevo, establecerNombreLoteNuevo] = useState('')
   const [cerealLoteNuevo, establecerCerealLoteNuevo] = useState('')
-  const [pestana, establecerEstadoPestana] = useState<Pestana>('activos')
   const [tipoDestino, establecerTipoDestino] =
     useState<TipoDestino>('camion')
   const [nombreDestino, establecerNombreDestino] = useState('')
@@ -78,10 +78,9 @@ export function useCargas(
 
   const establecerPestana = useCallback(
     (siguiente: Pestana) => {
-      establecerEstadoPestana(siguiente)
-      if (trabajoId) guardar(`tab:${trabajoId}`, siguiente)
+      if (trabajoId) navegarAPestana(trabajoId, siguiente)
     },
-    [trabajoId],
+    [trabajoId, navegarAPestana],
   )
 
   const recargar = useCallback(async () => {
@@ -128,7 +127,6 @@ export function useCargas(
     establecerDescargasAjenas([])
     establecerCampoActivoId('')
     establecerLoteActivoId('')
-    establecerEstadoPestana(leerGuardado<Pestana>(`tab:${trabajoId}`) ?? 'activos')
     establecerCargando(false)
     establecerError('')
     establecerAviso('')
@@ -783,8 +781,6 @@ export function useCargas(
       (destino) => destino.eliminadoEn !== null && destino.trabajoId === trabajoId,
     ),
     activeLots: lotes.filter((lote) => lote.eliminadoEn === null),
-    pestana,
-    establecerPestana,
     loteActivoId,
     establecerLoteActivoId,
     campoActivoId,

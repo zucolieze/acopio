@@ -181,10 +181,52 @@ cargas: `TarjetaDestino`, `ListaDestinos` y `FilaAcciones`.
   de cada feature están en `tipos.ts`.
 - **Lo que no se traduce:** las palabras de React y de la API del navegador (`children`,
   `className`, `userChoice`), y los nombres de las claves que ya están guardadas
-  en el navegador de cada persona (`NavegacionGuardada` en `ControladorApp.tsx`),
+  en el navegador de cada persona (`NavegacionGuardada` en
+  `app/navegacionGuardada.ts`),
   porque cambiarlos haría perder la pantalla en la que estaban.
 - `createField` y `updateField` quedan sin renombrar: se borran en la verificación
   final.
+
+## Rutas
+
+Las pantallas tienen URL propia con React Router 7 en modo biblioteca
+(`createBrowserRouter` y `RouterProvider`). El mapa está en
+`src/app/enrutador.tsx`:
+
+| URL | Pantalla | Requiere |
+|---|---|---|
+| `/ingresar` | Ingreso (Google, enlace por correo, contraseña) | sin sesión; con sesión sigue a `/` |
+| `/unirse/:codigo` | Guarda el código de invitación y sigue a `/trabajos` | — |
+| `/` | Lleva a donde quedó la persona en este dispositivo (o al menú si hay una invitación pendiente) | sesión |
+| `/modalidad` | Elegir modalidad | sesión |
+| `/trabajos` | Menú de trabajos (crear, entrar, sumarse) | sesión y modalidad |
+| `/trabajos/:trabajoId` | Redirige a la última sección usada de ese trabajo | sesión y modalidad |
+| `/trabajos/:trabajoId/:seccion` | Tablero: `activos`, `nuevo`, `historial`, `lotes` o `info` | sesión, modalidad y participar del trabajo |
+| cualquier otra | Redirige a `/` | — |
+
+- `RaizApp` es la ruta raíz: usa `useAcceso`, `useTrabajos` y `useCargas` y
+  los comparte con las rutas hijas por `ContextoApp` (`app/contextoApp.ts`).
+  Mientras Supabase lee la sesión (y el token que trae la URL al volver de
+  Google o de un enlace) muestra "Cargando" y no redirige.
+- Las guardas están en `app/rutas/Guardas.tsx`: `RequiereSesion` (sin sesión
+  manda a `/ingresar`; antes de seguir pide cambiar la clave o el nombre si
+  hace falta y espera a que carguen los trabajos) y `RequiereModalidad` (sin
+  modalidad manda a `/modalidad`). Las redirecciones reemplazan la entrada del
+  historial, así "atrás" no vuelve a una pantalla que redirige.
+- Cada ruta de `app/rutas/` es un componente chico que toma lo que necesita del
+  contexto y arma las props de la pantalla que exporta la feature
+  (`PaginaAcceso`, `PaginaModalidad`, `PaginaTrabajos`, `PaginaTablero`...).
+- La pestaña del tablero sale de la URL. Cada rol tiene sus pestañas
+  (`pestanasDelTablero` en `features/cargas`); una que no le corresponde
+  lleva a `activos`. Cuando una acción cambia de pestaña (crear un lote, abrir
+  un destino), `useCargas` lo pide con `navegarAPestana`; si la persona ya
+  cambió de trabajo, no se navega.
+- La modalidad y la última pantalla se guardan en el navegador con las claves de
+  siempre (`navegacion` y `tab:<trabajo>`); la invitación pendiente, en
+  `invitacion`, para que sobreviva al ingreso.
+- En Vercel, `vercel.json` reescribe toda ruta a `index.html`, y el service
+  worker de la PWA (`generateSW`) responde las navegaciones con `index.html`:
+  recargar o abrir un enlace directo no da 404.
 
 ## Idioma de los nombres
 
@@ -196,7 +238,7 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 8 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 9 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
@@ -204,13 +246,11 @@ usan CSS Modules (`App.css` ya no existe). Todavía falta:
   y campos vive dentro de `cargas`.
 - Lo compartido está en `src/shared/` (`ui/`, `lib/`, `utils/`, `styles/`,
   `types/`).
-- `src/app/` tiene `main.tsx`, `App.tsx` y `ControladorApp.tsx`, que compone las
-  features y decide qué pantalla mostrar por estado. `index.html` carga
-  `/src/app/main.tsx`.
+- `src/app/` tiene `main.tsx`, `App.tsx`, el enrutador, la ruta raíz y las
+  rutas (ver "Rutas"). `index.html` carga `/src/app/main.tsx`.
 - El alias `@/` apunta a `src/` (en `tsconfig.json` y `vite.config.ts`).
 - La base de datos está en español, con los roles `carrero` y `observador`
   (Etapa 8).
-- Las pantallas se eligen por estado, sin rutas con URL propia.
 - Los datos del servidor se cargan con estado manual en los hooks.
 
 Cada etapa del plan cierra una de estas diferencias.

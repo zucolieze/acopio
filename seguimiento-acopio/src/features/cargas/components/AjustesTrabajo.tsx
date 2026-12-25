@@ -13,7 +13,7 @@ type PropsAjustesTrabajo = {
   ocupado: boolean
   puedeEditar: boolean
   tieneDestinosActivos: boolean
-  alCopiarCodigoInvitacion: () => void
+  alCopiarEnlaceInvitacion: () => void
   alRenombrar: (nombre: string) => void
   alArchivar: () => void
   alEliminar: () => void
@@ -26,7 +26,7 @@ export function AjustesTrabajo({
   ocupado,
   puedeEditar,
   tieneDestinosActivos,
-  alCopiarCodigoInvitacion,
+  alCopiarEnlaceInvitacion,
   alRenombrar,
   alArchivar,
   alEliminar,
@@ -39,8 +39,8 @@ export function AjustesTrabajo({
       <div className={unirClases(estilos.codigo, codigoAcotado && estilos.codigoAcotado)}>
         <span>Código para invitar</span>
         <strong>{miembro.codigoInvitacion}</strong>
-        <Boton variante="enlace" type="button" onClick={alCopiarCodigoInvitacion}>
-          Copiar código
+        <Boton variante="enlace" type="button" onClick={alCopiarEnlaceInvitacion}>
+          Copiar enlace
         </Boton>
       </div>
       <section className={estilos.administracion}>

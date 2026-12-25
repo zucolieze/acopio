@@ -17,6 +17,9 @@ type Conexion = ClienteSupabase
 export function useTrabajos(conexion: Conexion | null, usuarioId: string | undefined) {
   const [miembros, establecerMiembros] = useState<Miembro[]>([])
   const [cargando, establecerCargando] = useState(false)
+  // Para qué usuario ya terminó la primera carga: las rutas esperan esto antes
+  // de decidir que alguien no participa de un trabajo.
+  const [cargadoPara, establecerCargadoPara] = useState<string | null>(null)
   const [ocupado, establecerOcupado] = useState(false)
   const [error, establecerError] = useState('')
   const [aviso, establecerAviso] = useState('')
@@ -37,6 +40,7 @@ export function useTrabajos(conexion: Conexion | null, usuarioId: string | undef
       throw errorCargar
     } finally {
       establecerCargando(false)
+      establecerCargadoPara(usuarioId)
     }
   }, [conexion, usuarioId])
 
@@ -168,6 +172,7 @@ export function useTrabajos(conexion: Conexion | null, usuarioId: string | undef
   return {
     miembros,
     cargando,
+    listo: Boolean(usuarioId) && cargadoPara === usuarioId,
     ocupado,
     error,
     establecerError,

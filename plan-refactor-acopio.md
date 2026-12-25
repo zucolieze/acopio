@@ -760,6 +760,11 @@ empaquetada (Trusted Web Activity), y tener claro qué falta para ese hito.
      (CLI 3.8). Proponé si se borra o se renombra.
    - La migración de la Etapa 8 se publica en el remoto junto con el deploy
      de `main`, siguiendo `docs/DEPLOY.md` (lo hago yo).
+   - Que el aviso "Trabajo creado…" o "Te sumaste al trabajo" no tape los
+     avisos siguientes del tablero después de ocultarse (ver
+     `docs/HOJA-DE-RUTA.md`).
+   - Agregá un `errorElement` en español en `app/enrutador.tsx`: hoy un error
+     de una pantalla muestra la pantalla por defecto de React Router.
 
 **Terminado cuando:** lint, typecheck y build pasan, el manifest y los íconos
 pasan las verificaciones de instalación de Chrome, `assetlinks.json` se sirve

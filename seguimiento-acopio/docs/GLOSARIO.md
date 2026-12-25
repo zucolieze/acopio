@@ -377,7 +377,7 @@ Archivos: `authRepository.ts` → `repositorioAcceso.ts`, `groupsRepository.ts` 
 
 | Actual | Propuesto |
 |---|---|
-| `AppController` | `ControladorApp` (puede desaparecer con las rutas de la Etapa 9) |
+| `AppController` | `ControladorApp` (se eliminó en la Etapa 9: lo reemplazan `RaizApp`, `ContextoApp` y las rutas de `app/rutas/`) |
 | `AuthPage` | `PaginaAcceso` |
 | `ResetPasswordPage` | `PaginaCambioClave` |
 | `ProfileNamePage` | `PaginaNombrePerfil` |

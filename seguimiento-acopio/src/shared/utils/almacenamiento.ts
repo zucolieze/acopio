@@ -29,3 +29,11 @@ export function borrarGuardados() {
     // Sin almacenamiento disponible: no pasa nada.
   }
 }
+
+export function borrarGuardado(clave: string) {
+  try {
+    window.localStorage.removeItem(PREFIJO + clave)
+  } catch {
+    // Sin almacenamiento disponible: no pasa nada.
+  }
+}
