@@ -1,0 +1,46 @@
+.documento {
+  width: 100%;
+  max-width: 44rem;
+  line-height: 1.55;
+}
+
+.documento h1 {
+  margin: 0;
+  font-size: var(--texto-125);
+}
+
+.documento h2 {
+  margin: var(--espacio-150) 0 var(--espacio-050);
+  font-size: var(--texto-105);
+}
+
+.documento p,
+.documento ul {
+  margin: 0 0 var(--espacio-075);
+}
+
+.documento ul {
+  padding-left: var(--espacio-125);
+}
+
+.documento li + li {
+  margin-top: var(--espacio-030);
+}
+
+.documento a {
+  color: var(--color-verde-enlace);
+}
+
+.actualizado {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-085);
+}
+
+.volver {
+  display: inline-flex;
+  min-height: var(--alto-tactil);
+  align-items: center;
+  color: var(--color-verde-enlace);
+  font-weight: 600;
+}
+
