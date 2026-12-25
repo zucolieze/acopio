@@ -83,7 +83,6 @@ npm.cmd run preview     # sirve el build
 npm.cmd run db:start    # inicia Supabase local
 npm.cmd run db:stop     # detiene Supabase local
 npm.cmd run db:reset    # recrea la base LOCAL (borra los datos locales)
-npm.cmd run db:push     # ojo: con la CLI 3.8 apunta a la base LOCAL (ver DEPLOY.md)
 npm.cmd run db:types    # regenera src/shared/lib/database.types.ts desde la base LOCAL
 ```
 
@@ -92,8 +91,8 @@ Antes de enviar cambios a GitHub: `npm.cmd run lint`, `npm.cmd run typecheck` y
 
 Para publicar migraciones en el proyecto remoto se usa
 `supabase db push --remote`, siempre con respaldo y prueba en seco antes: ver
-[DEPLOY.md](DEPLOY.md). `npm.cmd run db:push` no incluye `--remote`, así que con
-la CLI actual aplica las migraciones en la base local.
+[DEPLOY.md](DEPLOY.md). A propósito no hay un script de `package.json` para
+publicar: se hace a mano.
 
 ## Migraciones de Supabase local
 

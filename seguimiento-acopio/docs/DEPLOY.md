@@ -33,8 +33,9 @@ npm.cmd exec --yes supabase -- link --project-ref TU_PROJECT_REF
 
 Antes de publicar migraciones, verificá el proyecto vinculado y los cambios
 pendientes. Desde la CLI 3.8, `db push` sin `--remote` apunta a la base
-**local**: para el remoto hay que pasarlo siempre (lo mismo vale para
-`npm.cmd run db:push`, que hoy no lo incluye).
+**local**: para el remoto hay que pasarlo siempre. (El script `db:push` de
+`package.json` se borró en la Etapa 13: sin `--remote` no publicaba nada y
+confundía.)
 
 ```powershell
 npm.cmd exec --yes supabase -- migration list --linked
@@ -57,7 +58,7 @@ prueba en el proyecto remoto.
 
 Conservá un backup antes de cambios importantes en el proyecto que ya tenga
 datos. Si todavía no vinculaste este repositorio a la base correcta, no ejecutes
-`db:push` hasta comprobar el Project Ref.
+`db push --remote` hasta comprobar el Project Ref.
 
 > **Regla de trabajo:** durante el refactor no se ejecuta nada contra el
 > proyecto remoto sin pedirlo antes (ver `CLAUDE.md`).
