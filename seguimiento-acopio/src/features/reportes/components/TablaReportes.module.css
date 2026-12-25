@@ -1,0 +1,86 @@
+/* En celular la tabla no se muestra: ahí va el resumen. */
+.contenedor {
+  display: none;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--texto-088);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla th,
+.tabla td {
+  padding: var(--espacio-050) var(--espacio-060);
+  border-bottom: 1px solid var(--color-separador);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.tabla th {
+  padding: 0;
+  background: var(--color-fondo-dato);
+}
+
+.tabla tbody tr:hover {
+  background: var(--color-verde-resaltado);
+}
+
+.tabla tfoot td {
+  border-top: 2px solid var(--color-borde);
+  border-bottom: 0;
+  color: var(--color-verde);
+  font-weight: 750;
+}
+
+.tabla .numerica {
+  text-align: right;
+}
+
+.ordenar {
+  display: flex;
+  width: 100%;
+  min-height: var(--alto-tactil);
+  align-items: center;
+  gap: var(--espacio-035);
+  padding: var(--espacio-050) var(--espacio-060);
+  border: 0;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  font-weight: 700;
+  text-align: inherit;
+  white-space: nowrap;
+}
+
+.numerica .ordenar {
+  justify-content: flex-end;
+}
+
+.ordenar:hover,
+.activa {
+  color: var(--color-verde);
+}
+
+.flecha {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-075);
+}
+
+@media (min-width: 42rem) {
+  /* En tablet la tabla se desplaza de costado si no entra. */
+  .contenedor {
+    display: block;
+    overflow-x: auto;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-075);
+    background: var(--color-blanco);
+  }
+
+  .contenedor:focus-visible {
+    outline: 3px solid var(--color-verde);
+    outline-offset: 2px;
+  }
+}

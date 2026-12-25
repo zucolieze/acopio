@@ -1,0 +1,50 @@
+/* Más ancha que el resto de la app: la tabla tiene muchas columnas. */
+.pagina {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-050);
+  padding: var(--espacio-060) var(--espacio-075) var(--espacio-200);
+}
+
+.encabezado,
+.contenido {
+  width: min(100%, 90rem);
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-100);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espacio-035);
+}
+
+.contenido {
+  margin-top: var(--espacio-050);
+}
+
+.contenido h1 {
+  margin: 0;
+  color: var(--color-verde);
+  font-size: clamp(1.7rem, 7vw, 2.6rem);
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+
+.introduccion {
+  max-width: 42rem;
+  margin: var(--espacio-040) 0 var(--espacio-075);
+}
+
+.cargando {
+  color: var(--color-texto-suave);
+}
