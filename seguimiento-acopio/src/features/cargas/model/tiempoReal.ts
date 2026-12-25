@@ -16,7 +16,7 @@ export function escucharActividadDelTrabajo(
 ) {
   const delTrabajo = `trabajo_id=eq.${trabajoId}`
   const canal = conexion
-    .channel(`group-activity-${trabajoId}`)
+    .channel(`actividad-trabajo-${trabajoId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'destinos', filter: delTrabajo }, alCambiar)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'descargas' }, alCambiar)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bitacora_cambios', filter: delTrabajo }, alCambiar)

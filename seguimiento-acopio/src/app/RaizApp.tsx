@@ -3,6 +3,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { Marca } from '@/shared/ui/Marca'
 import { Panel } from '@/shared/ui/Panel'
+import { SEGUNDOS_AVISO } from '@/shared/ui/Aviso'
+import { AvisoSinConexion } from '@/shared/ui/AvisoSinConexion'
+import { useEnLinea } from '@/shared/hooks/useEnLinea'
+import { PaginaSinConexion } from './PaginaSinConexion'
 import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import type { Modalidad, PantallaApp } from '@/shared/types/aplicacion'
@@ -98,6 +102,29 @@ export function RaizApp() {
     establecerAvisoCargas('')
   }, [usuarioId, establecerAvisoAcceso, establecerAvisoTrabajos, establecerAvisoCargas])
 
+  // El aviso de la app ("Trabajo creado…", "Te sumaste al trabajo") va primero
+  // en cada pantalla: si quedara guardado después de ocultarse, taparía los
+  // avisos siguientes. Se borra a los 10 segundos, cuando se oculta, o apenas
+  // llega un aviso nuevo de otra feature.
+  useEffect(() => {
+    if (!avisoApp) return
+    const temporizador = window.setTimeout(() => establecerAvisoApp(''), SEGUNDOS_AVISO * 1000)
+    return () => window.clearTimeout(temporizador)
+  }, [avisoApp])
+  const avisoDeFeatures = cargas.aviso || trabajos.aviso || acceso.aviso
+  const [avisoDeFeaturesAnterior, establecerAvisoDeFeaturesAnterior] = useState(avisoDeFeatures)
+  if (avisoDeFeatures !== avisoDeFeaturesAnterior) {
+    establecerAvisoDeFeaturesAnterior(avisoDeFeatures)
+    if (avisoDeFeatures && avisoApp) establecerAvisoApp('')
+  }
+
+  // Sin red: si todavía no se pudo cargar nada, se ve "No hay conexión" en
+  // lugar de los errores de cada pantalla. Si la app ya se estaba usando, solo
+  // aparece una franja arriba, así no se pierde lo que se estaba escribiendo.
+  const enLinea = useEnLinea()
+  const [yaCargo, establecerYaCargo] = useState(false)
+  if (!yaCargo && acceso.sesion && trabajos.listo && !trabajos.error) establecerYaCargo(true)
+
   // Recuerda dónde está la persona para volver ahí al reabrir la app.
   const pantalla: PantallaApp | null =
     pathname === '/modalidad'
@@ -148,6 +175,21 @@ export function RaizApp() {
     void acceso.manejarCerrarSesion().then(() => clienteConsultas.clear())
   }
 
+  async function eliminarCuenta() {
+    limpiarAvisos()
+    const eliminada = await acceso.manejarEliminarCuenta()
+    if (!eliminada) return
+    borrarGuardados()
+    establecerEleccion(null)
+    // Primero se sale de las rutas con sesión, así la guarda no lleva al
+    // ingreso; después se cierra la sesión, que ya no sirve, y se vacía la caché.
+    // El servidor responde 403 al cierre (el usuario ya no existe) y
+    // supabase-js borra la sesión del dispositivo igual.
+    void navegar('/eliminar-cuenta', { replace: true, state: { cuentaEliminada: true } })
+    await acceso.manejarCerrarSesion()
+    clienteConsultas.clear()
+  }
+
   if (acceso.errorConfiguracion) {
     return (
       <PaginaCentrada>
@@ -163,6 +205,8 @@ export function RaizApp() {
       </PaginaCentrada>
     )
   }
+
+  if (!enLinea && !yaCargo) return <PaginaSinConexion />
 
   // Mientras Supabase lee la sesión (y el token que trae la URL al volver de
   // Google o de un enlace por correo) no se redirige a ninguna parte.
@@ -189,10 +233,12 @@ export function RaizApp() {
     establecerAvisoApp,
     limpiarAvisos,
     cerrarSesion,
+    eliminarCuenta: () => void eliminarCuenta(),
   }
 
   return (
     <ContextoApp.Provider value={valor}>
+      {!enLinea && <AvisoSinConexion />}
       <Outlet />
     </ContextoApp.Provider>
   )

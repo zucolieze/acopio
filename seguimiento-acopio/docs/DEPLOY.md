@@ -33,8 +33,9 @@ npm.cmd exec --yes supabase -- link --project-ref TU_PROJECT_REF
 
 Antes de publicar migraciones, verificá el proyecto vinculado y los cambios
 pendientes. Desde la CLI 3.8, `db push` sin `--remote` apunta a la base
-**local**: para el remoto hay que pasarlo siempre (lo mismo vale para
-`npm.cmd run db:push`, que hoy no lo incluye).
+**local**: para el remoto hay que pasarlo siempre. (El script `db:push` de
+`package.json` se borró en la Etapa 13: sin `--remote` no publicaba nada y
+confundía.)
 
 ```powershell
 npm.cmd exec --yes supabase -- migration list --linked
@@ -57,7 +58,7 @@ prueba en el proyecto remoto.
 
 Conservá un backup antes de cambios importantes en el proyecto que ya tenga
 datos. Si todavía no vinculaste este repositorio a la base correcta, no ejecutes
-`db:push` hasta comprobar el Project Ref.
+`db push --remote` hasta comprobar el Project Ref.
 
 > **Regla de trabajo:** durante el refactor no se ejecuta nada contra el
 > proyecto remoto sin pedirlo antes (ver `CLAUDE.md`).
@@ -93,10 +94,14 @@ nadie esté cargando descargas.
 
    Revisá que los dos archivos tengan contenido.
 
-2. Prueba en seco. Tiene que listar **solo** `20261226100000_base_en_espaniol.sql`
-   y `20261227100000_vistas_de_lectura.sql` (las vistas de la Etapa 12, que
-   leen las tablas ya en español y no tocan datos). Si aparece otra migración,
-   frená.
+2. Prueba en seco. Tiene que listar **solo** estas tres, en este orden. Si
+   aparece otra migración, frená.
+
+   - `20261226100000_base_en_espaniol.sql` (Etapa 8);
+   - `20261227100000_vistas_de_lectura.sql` (Etapa 12: vistas que leen las
+     tablas ya en español; no tocan datos);
+   - `20261228100000_eliminar_mi_cuenta.sql` (Etapa 13: la función para que
+     cada persona borre su cuenta; no toca datos al aplicarse).
 
    ```powershell
    npm.cmd exec --yes supabase -- migration list --linked
@@ -114,8 +119,11 @@ nadie esté cargando descargas.
    Si falla, la base queda como estaba (la transacción se deshace) y el sitio
    viejo sigue funcionando: no hagas el paso 4 y revisá el error.
 
-4. Frontend: merge a `main` (o el push a la Production Branch) para que Vercel
-   genere el deploy de producción. Esperá a que figure **Ready**.
+4. Frontend: merge a `main` siguiendo
+   [Integrar el refactor en `main`](#integrar-el-refactor-en-main), para que
+   Vercel genere el deploy de producción. Esperá a que figure **Ready**.
+   Conviene dejar el pull request listo y revisado **antes** del paso 3, así
+   entre la base y el frontend pasan pocos minutos.
 
 **Después:**
 
@@ -135,10 +143,51 @@ nadie esté cargando descargas.
 7. Quien tenga la app abierta desde antes tiene que recargarla. Si la PWA
    sigue mostrando la versión vieja, cerrala del todo y volvé a abrirla.
 
+8. Con una cuenta de prueba descartable (nunca con una cuenta real), probar
+   **Mi cuenta → Eliminar mi cuenta** y ver que la sesión se cierre y que lo
+   que cargó siga en el trabajo, sin su nombre.
+
 **Si hay que volver atrás.** No hay vuelta atrás automática. Lo más seguro es
 una migración nueva que haga los renombrados al revés, o, como último recurso,
 restaurar el respaldo del paso 1. En los dos casos, junto con el frontend
 anterior.
+
+## Integrar el refactor en `main`
+
+`RefactorGeneral` ya tiene todo lo que entró en `main` después de que salió
+el refactor:
+
+- el hotfix de descargas ajenas (PR #21): la migración
+  `20261225100000_external_loads.sql` es idéntica y la pantalla se pasó a la
+  estructura nueva en la Etapa 7b;
+- `respaldos/` en `.gitignore`.
+
+Además, `main` tiene el commit `6a33283`, que revierte el PR #14 (la Etapa 3a
+mergeada por error). Por eso un merge común trae conflictos en los archivos del
+hotfix y pierde las Etapas 0 a 3a, que git da por integradas.
+
+Lo más simple es que `main` quede **igual** a `RefactorGeneral`, con un merge
+que conserve el contenido del refactor:
+
+```powershell
+git fetch origin
+git switch -c IntegracionRefactor origin/RefactorGeneral
+git merge -s ours origin/main -m "Integra el refactor en main"
+git diff origin/RefactorGeneral   # tiene que salir vacío
+git push -u origin IntegracionRefactor
+```
+
+Después, pull request de `IntegracionRefactor` hacia `main`. GitHub lo va a
+mostrar sin conflictos. Revisá en el Preview de esa rama que todo funcione
+**con la base vieja todavía sin publicar**: lo que lee tablas fallará, pero
+tiene que cargar el ingreso. El merge del pull request es el paso 4 de
+[Publicar la base en español](#publicar-la-base-en-español-etapa-8).
+
+`-s ours` no toca la historia de `main`: suma un commit de merge cuyo contenido
+es el del refactor. Lo único de `main` que no pasa son dos archivos generados
+por herramientas que no deberían estar en git
+(`supabase/.branches/_current_branch` y `tsconfig.tsbuildinfo`). Así tampoco
+hace falta revertir `6a33283`.
 
 ## Variables de entorno en Vercel
 

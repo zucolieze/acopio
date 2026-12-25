@@ -13,10 +13,20 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
 - Cada pantalla tiene su dirección (por ejemplo `/trabajos/<id>/historial`):
   se puede recargar o abrir un enlace directo y se vuelve al mismo lugar.
 - La pantalla de ingreso muestra la versión (`0.MM.DD`) y enlaza a la política
-  de privacidad (`/privacidad`) y a los términos de uso (`/terminos`), que se
-  ven sin sesión.
+  de privacidad (`/privacidad`), a los términos de uso (`/terminos`) y a cómo
+  eliminar la cuenta (`/eliminar-cuenta`), que se ven sin sesión.
 - Los errores de ingreso se explican en español: cancelar en Google, enlace
   vencido, correo sin confirmar, falta de conexión o Google todavía apagado.
+- **Mi cuenta** (`/cuenta`, desde el pie de la modalidad y del menú de
+  trabajos): muestra el nombre y el correo, y permite **eliminar la cuenta**
+  escribiendo ELIMINAR. Se borran la cuenta, el perfil y el lugar en cada
+  trabajo; los trabajos donde la persona era la única integrante dejan de
+  verse. Lo cargado en trabajos compartidos queda sin nombre (se ve como
+  "Integrante del grupo"). La página pública `/eliminar-cuenta` explica los
+  pasos.
+- Si se corta la red, aparece una franja "Sin conexión" arriba; si la app se
+  abre sin red, se ve "No hay conexión" con un botón para reintentar. Si una
+  pantalla falla, se ve un aviso en español en lugar de la pantalla en blanco.
 
 ## Modalidades
 

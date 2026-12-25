@@ -154,6 +154,17 @@ export async function cerrarSesion(conexion: Conexion) {
   if (errorLocal) throw errorLocal
 }
 
+/**
+ * Borra la cuenta de quien tiene la sesión (ver
+ * docs/decisiones/eliminacion-de-cuenta.md). Después la sesión ya no sirve:
+ * hay que cerrarla en el dispositivo.
+ */
+export async function eliminarMiCuenta(conexion: Conexion) {
+  if (!navigator.onLine) throw new Error(SIN_CONEXION)
+  const { error } = await conexion.rpc('eliminar_mi_cuenta')
+  if (error) throw error
+}
+
 const mensajesErrorAcceso: Record<string, string> = {
   invalid_credentials: 'El correo o la contraseña no son correctos.',
   email_not_confirmed:

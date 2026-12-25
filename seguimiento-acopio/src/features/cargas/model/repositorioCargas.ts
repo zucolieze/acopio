@@ -238,32 +238,6 @@ export async function eliminarDescargaAjena(conexion: Conexion, descargaAjenaId:
   if (!datos) throw new Error('No se encontró la descarga ajena o ya fue eliminada.')
 }
 
-export async function createField(
-  conexion: Conexion,
-  trabajoId: string,
-  campaniaId: string,
-  nombre: string,
-) {
-  const { data: datos, error } = await conexion
-    .from('campos')
-    .insert({ trabajo_id: trabajoId, campania_id: campaniaId, nombre })
-    .select('*')
-    .single()
-  if (error) throw error
-  return datos
-}
-
-export async function updateField(conexion: Conexion, campoId: string, nombre: string) {
-  const { data: datos, error } = await conexion
-    .from('campos')
-    .update({ nombre })
-    .eq('id', campoId)
-    .select('id')
-    .maybeSingle()
-  if (error) throw error
-  if (!datos) throw new Error('No se encontró el campo o no tenés permiso para editarlo.')
-}
-
 export async function crearLote(
   conexion: Conexion,
   campoId: string,

@@ -20,3 +20,4 @@ decisiones tomadas para el refactor por etapas (`plan-refactor-acopio.md`).
 - [Publicación en Play Store como PWA empaquetada](play-store-twa.md)
 - [Se mantiene el ingreso con contraseña](ingreso-con-contrasena.md)
 - [El registro sigue abierto](registro-abierto.md)
+- [Eliminación de cuenta desde la app](eliminacion-de-cuenta.md)

@@ -30,6 +30,13 @@ de todos los grupos. Solo las lee `authenticated`. Toda vista nueva tiene que
 seguir la misma regla (ver
 [decisiones/vistas-como-contrato.md](decisiones/vistas-como-contrato.md)).
 
+`eliminar_mi_cuenta()` (Etapa 13) corre con `security definer` porque tiene que
+borrar la fila de `auth.users`. Solo borra la cuenta de quien la llama
+(`auth.uid()`), sin parámetros, y solo la puede ejecutar `authenticated`. Las
+filas que apuntaban a esa cuenta quedan con el autor vacío (las claves foráneas
+ya eran `on delete set null`). Detalle en
+[decisiones/eliminacion-de-cuenta.md](decisiones/eliminacion-de-cuenta.md).
+
 ## Cuentas de prueba
 
 ### Locales

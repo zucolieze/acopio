@@ -110,6 +110,10 @@ export function RutaTrabajos() {
         limpiarAvisos()
         void navegar('/reportes')
       }}
+      alAbrirCuenta={() => {
+        limpiarAvisos()
+        void navegar('/cuenta')
+      }}
       alCerrarSesion={cerrarSesion}
     />
   )
