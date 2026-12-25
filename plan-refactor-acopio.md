@@ -754,6 +754,12 @@ empaquetada (Trusted Web Activity), y tener claro qué falta para ese hito.
    - Al integrar el refactor en `main`, `main` trae el hotfix de descargas
      ajenas con la estructura vieja: en los conflictos de esos archivos
      queda la versión del refactor (la Etapa 7b ya trajo la funcionalidad).
+   - Pasá a español los nombres de los canales de Realtime
+     (`group-activity-<id>` y `group-memberships-<id>`).
+   - Resolvé el script `db:push` de `package.json`: hoy apunta a la base local
+     (CLI 3.8). Proponé si se borra o se renombra.
+   - La migración de la Etapa 8 se publica en el remoto junto con el deploy
+     de `main`, siguiendo `docs/DEPLOY.md` (lo hago yo).
 
 **Terminado cuando:** lint, typecheck y build pasan, el manifest y los íconos
 pasan las verificaciones de instalación de Chrome, `assetlinks.json` se sirve
