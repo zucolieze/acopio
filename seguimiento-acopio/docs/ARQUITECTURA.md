@@ -201,6 +201,8 @@ Las pantallas tienen URL propia con React Router 7 en modo biblioteca
 |---|---|---|
 | `/ingresar` | Ingreso (Google, enlace por correo, contraseña) | sin sesión; con sesión sigue a `/` |
 | `/unirse/:codigo` | Guarda el código de invitación y sigue a `/trabajos` | — |
+| `/privacidad` | Política de privacidad (feature `legal`) | nada: se ve sin sesión y sin esperar a Supabase |
+| `/terminos` | Términos de uso (feature `legal`) | nada: se ve sin sesión y sin esperar a Supabase |
 | `/` | Lleva a donde quedó la persona en este dispositivo (o al menú si hay una invitación pendiente) | sesión |
 | `/modalidad` | Elegir modalidad | sesión |
 | `/trabajos` | Menú de trabajos (crear, entrar, sumarse) | sesión y modalidad |
@@ -312,7 +314,8 @@ Etapas 1 a 10 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
-- Hay tres features: `acceso`, `trabajos` y `cargas`. La administración de lotes
+- Hay cuatro features: `acceso`, `trabajos`, `cargas` y `legal` (páginas de
+  privacidad y términos). La administración de lotes
   y campos vive dentro de `cargas`.
 - Lo compartido está en `src/shared/` (`ui/`, `hooks/`, `lib/`, `utils/`,
   `styles/`, `types/`).

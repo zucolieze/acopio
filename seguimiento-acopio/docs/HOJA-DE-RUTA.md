@@ -71,6 +71,15 @@ verifica y valida todo:
 - **Pantalla de error de las rutas:** si una pantalla falla, se ve la pantalla
   de error por defecto de React Router (en inglés). Agregar un `errorElement`
   en español en `app/enrutador.tsx`.
+- **Completar las páginas legales** antes de publicar: los `TODO` de
+  `/privacidad` y `/terminos` (razón social, contacto, región de los servidores,
+  plazos, precio y jurisdicción), idealmente revisados por un abogado.
+- **Probar el regreso desde Google con la app instalada** en Android y en iPhone
+  y anotar el resultado en [ACCESO.md](ACCESO.md). Necesita Google activo en un
+  Preview o en producción.
+- **Configurar Supabase y Google Cloud** siguiendo las listas de
+  [ACCESO.md](ACCESO.md). Si Google pide una página principal más completa para
+  verificar la marca, hace falta una página de presentación pública.
 
 ## Fuera de alcance
 
