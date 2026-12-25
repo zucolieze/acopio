@@ -184,6 +184,10 @@ export function RutaTablero() {
         limpiarAvisos()
         void navegar('/trabajos')
       }}
+      alAbrirReportes={() => {
+        limpiarAvisos()
+        void navegar(`/reportes?trabajo=${trabajoId}`)
+      }}
       alCerrarSesion={cerrarSesion}
       alAlternarModoAdmin={alternarModoAdmin}
       alCopiarEnlaceInvitacion={() => void manejarCopiarEnlaceInvitacion()}

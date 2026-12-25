@@ -106,6 +106,10 @@ export function RutaTrabajos() {
         limpiarAvisos()
         void navegar('/modalidad')
       }}
+      alAbrirReportes={() => {
+        limpiarAvisos()
+        void navegar('/reportes')
+      }}
       alCerrarSesion={cerrarSesion}
     />
   )
