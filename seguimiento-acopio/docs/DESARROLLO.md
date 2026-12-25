@@ -138,6 +138,7 @@ a mano desde el panel de Supabase. En orden:
 | `20261112110000_foreign_plates_and_closed_from.sql` | Patentes de otros países y desde qué trabajo se cerró un destino |
 | `20261118100000_reopen_with_new_humidity.sql` | Al reactivar un silo se carga una humedad inicial nueva y se conservan las anteriores |
 | `20261118110000_anyone_can_restore.sql` | Cualquier integrante del trabajo puede restaurar y reactivar destinos (temporal) |
+| `20261225100000_external_loads.sql` | Descargas ajenas: kilos de gente que todavía no usa la app, sobre un lote, con destino y dueño opcionales (hotfix publicado en `main`) |
 
 El cliente tipado está en `src/shared/lib/supabase.ts` y los tipos en
 `src/shared/lib/database.types.ts` (se regeneran con `npm.cmd run db:types`, con
