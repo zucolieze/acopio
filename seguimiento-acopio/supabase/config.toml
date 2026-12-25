@@ -8,6 +8,24 @@ additional_redirect_urls = ["http://localhost:5173"]
 enable_signup = true
 enable_confirmations = false
 
+# Correos en español (los mismos textos se pegan en el panel del proyecto
+# remoto: ver docs/ACCESO.md).
+[auth.email.template.magic_link]
+subject = "Tu enlace para entrar a Acopio"
+content_path = "./supabase/templates/enlace-ingreso.html"
+
+[auth.email.template.confirmation]
+subject = "Confirmá tu cuenta de Acopio"
+content_path = "./supabase/templates/confirmacion.html"
+
+[auth.email.template.recovery]
+subject = "Elegí una contraseña nueva para Acopio"
+content_path = "./supabase/templates/recuperacion.html"
+
+[auth.email.template.email_change]
+subject = "Confirmá tu correo nuevo en Acopio"
+content_path = "./supabase/templates/cambio-correo.html"
+
 # Google se activa en el proyecto remoto desde el panel de Supabase
 # (Authentication > Sign In / Providers). Localmente queda apagado.
 [auth.external.google]
