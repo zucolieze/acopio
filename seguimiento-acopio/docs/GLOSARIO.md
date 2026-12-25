@@ -29,13 +29,16 @@ Confirmadas por el responsable del proyecto:
 7. **Enlace de ingreso**: `enlace de ingreso` / `enlaceIngreso` para el magic link.
 8. **Rol `admin`**: se conserva, solo para pruebas.
 9. **Pantalla `login`**: el valor de pantalla se mantiene como `login`. La feature (carpeta) `auth` sigue llamándose `acceso`.
+10. **Bitácora (Etapa 8)**: el valor `carga` de `tipo_entidad` se mantiene y los registros viejos conservan las columnas en inglés dentro de `cambios`.
+11. **Historial de humedad (Etapa 8)**: sus claves JSON pasan a español (`opening` → `inicial`, `opening_at` → `inicial_en`, `closing` → `cierre`, `closing_at` → `cierre_en`, `closed_at` → `cerrado_en`).
+12. **Disparador de `auth` (Etapa 8)**: `on_auth_user_created` vive en el esquema `auth` y no se renombra; solo su función pasa a `manejar_usuario_nuevo`.
+13. **Cliente de Supabase**: `ClienteSupabase` y `obtenerClienteSupabase` nombran el cliente de la biblioteca, no un rol, y se mantienen.
 
 Pendiente de definir en su etapa:
 
 - **Fuera del glosario:** los nombres de las clases CSS se definen en la
-    Etapa 3 (son locales a cada módulo) y los de índices y restricciones de la
-    base siguen la regla `<tabla>_<columna>_<tipo>` y se listan en el plan de la
-    Etapa 8.
+    Etapa 3 (son locales a cada módulo). Los de índices y restricciones de la
+    base siguen la regla `<tabla>_<columna>_<tipo>` y están más abajo.
 
 ## Features (carpetas)
 
@@ -179,6 +182,28 @@ las dudas).
 | `destination_type` | `tipo_destino` | `camion`, `silo`, `silobolsa` |
 | `destination_status` | `estado_destino` | `activo`, `cerrado` |
 
+### Restricciones e índices
+
+Aplicados en la Etapa 8. Renombrar una clave primaria o única renombra también
+su índice.
+
+| Tabla | Actual | Propuesto |
+|---|---|---|
+| `perfiles` | `profiles_pkey`, `profiles_full_name_check`, `profiles_id_fkey` | `perfiles_pkey`, `perfiles_nombre_completo_check`, `perfiles_id_fkey` |
+| `trabajos` | `groups_pkey`, `groups_name_check`, `groups_invite_code_check`, `groups_invite_code_key`, `groups_created_by_fkey` | `trabajos_pkey`, `trabajos_nombre_check`, `trabajos_codigo_invitacion_check`, `trabajos_codigo_invitacion_key`, `trabajos_creado_por_fkey` |
+| `integrantes` | `members_pkey`, `members_group_id_user_id_key`, `members_group_id_fkey`, `members_user_id_fkey`, `members_user_id_group_id_idx` | `integrantes_pkey`, `integrantes_trabajo_id_usuario_id_key`, `integrantes_trabajo_id_fkey`, `integrantes_usuario_id_fkey`, `integrantes_usuario_id_trabajo_id_idx` |
+| `campanias` | `seasons_pkey`, `seasons_name_check`, `seasons_year_check`, `seasons_group_id_name_key`, `seasons_id_group_id_key`, `seasons_group_id_fkey`, `seasons_group_id_idx` | `campanias_pkey`, `campanias_nombre_check`, `campanias_anio_check`, `campanias_trabajo_id_nombre_key`, `campanias_id_trabajo_id_key`, `campanias_trabajo_id_fkey`, `campanias_trabajo_id_idx` |
+| `campos` | `fields_pkey`, `fields_name_check`, `fields_id_group_id_key`, `fields_season_id_name_key`, `fields_season_id_group_id_fkey`, `fields_group_id_season_id_idx` | `campos_pkey`, `campos_nombre_check`, `campos_id_trabajo_id_key`, `campos_campania_id_nombre_key`, `campos_campania_id_trabajo_id_fkey`, `campos_trabajo_id_campania_id_idx` |
+| `lotes` | `lots_pkey`, `lots_name_check`, `lots_cereal_check`, `lots_hectares_check`, `lots_field_id_name_key`, `lots_field_id_fkey`, `lots_field_id_idx` | `lotes_pkey`, `lotes_nombre_check`, `lotes_cereal_check`, `lotes_hectareas_check`, `lotes_campo_id_nombre_key`, `lotes_campo_id_fkey`, `lotes_campo_id_idx` |
+| `destinos` | `destinations_pkey`, `destinations_name_check`, `destinations_capacity_positive`, `destinations_check`, `destinations_humidity_history_check`, `destinations_humidity_range`, `destinations_humidity_timestamps`, `destinations_storage_humidity`, `destinations_opening_humidity_format`, `destinations_closing_humidity_format` | `destinos_pkey`, `destinos_nombre_check`, `destinos_capacidad_kilos_check`, `destinos_estado_cerrado_en_check`, `destinos_historial_humedad_check`, `destinos_humedad_rango_check`, `destinos_humedad_fechas_check`, `destinos_humedad_por_tipo_check`, `destinos_humedad_inicial_formato_check`, `destinos_humedad_cierre_formato_check` |
+| `destinos` | `destinations_group_id_fkey`, `destinations_lot_id_fkey`, `destinations_created_by_fkey`, `destinations_closed_from_group_id_fkey` | `destinos_trabajo_id_fkey`, `destinos_lote_id_fkey`, `destinos_creado_por_fkey`, `destinos_cerrado_desde_trabajo_id_fkey` |
+| `destinos` | `destinations_group_deleted_idx`, `destinations_group_status_created_idx`, `destinations_lot_id_idx` | `destinos_trabajo_id_eliminado_en_idx`, `destinos_trabajo_id_estado_creado_en_idx`, `destinos_lote_id_idx` |
+| `descargas` | `loads_pkey`, `loads_kg_check`, `loads_destination_id_fkey`, `loads_lot_id_fkey`, `loads_created_by_fkey` | `descargas_pkey`, `descargas_kilos_check`, `descargas_destino_id_fkey`, `descargas_lote_id_fkey`, `descargas_creado_por_fkey` |
+| `descargas` | `loads_created_by_idx`, `loads_destination_date_idx`, `loads_destination_deleted_date_idx`, `loads_lot_id_idx` | `descargas_creado_por_idx`, `descargas_destino_id_fecha_idx`, `descargas_destino_id_eliminado_en_fecha_idx`, `descargas_lote_id_idx` |
+| `bitacora_cambios` | `change_audit_pkey`, `change_audit_action_check`, `change_audit_entity_type_check`, `change_audit_group_id_fkey`, `change_audit_actor_id_fkey`, `change_audit_group_occurred_idx`, `change_audit_destination_occurred_idx` | `bitacora_cambios_pkey`, `bitacora_cambios_accion_check`, `bitacora_cambios_tipo_entidad_check`, `bitacora_cambios_trabajo_id_fkey`, `bitacora_cambios_actor_id_fkey`, `bitacora_cambios_trabajo_id_ocurrio_en_idx`, `bitacora_cambios_destino_id_ocurrio_en_idx` |
+| `descargas_ajenas` | `external_loads_pkey`, `external_loads_kg_check`, `external_loads_owner_name_check`, `external_loads_destination_to_count`, `external_loads_group_id_fkey`, `external_loads_lot_id_fkey`, `external_loads_destination_id_fkey`, `external_loads_created_by_fkey` | `descargas_ajenas_pkey`, `descargas_ajenas_kilos_check`, `descargas_ajenas_duenio_check`, `descargas_ajenas_suma_al_destino_check`, `descargas_ajenas_trabajo_id_fkey`, `descargas_ajenas_lote_id_fkey`, `descargas_ajenas_destino_id_fkey`, `descargas_ajenas_creado_por_fkey` |
+| `descargas_ajenas` | `external_loads_group_id_idx`, `external_loads_lot_id_idx`, `external_loads_destination_id_idx` | `descargas_ajenas_trabajo_id_idx`, `descargas_ajenas_lote_id_idx`, `descargas_ajenas_destino_id_idx` |
+
 ### Funciones SQL
 
 | Actual | Propuesto |
@@ -218,10 +243,11 @@ las dudas).
 
 Los parámetros (`p_group_id`, `p_name`, `p_role`, `p_invite_code`,
 `p_destination_id`, `p_opening_humidity`, `p_archived`, `p_load_id`,
-`p_created_by`, `p_lot_id`, `p_extra_lot_id`) siguen el mismo patrón:
-`p_trabajo_id`, `p_nombre`, `p_rol`, `p_codigo_invitacion`, `p_destino_id`,
-`p_humedad_inicial`, `p_archivado`, `p_descarga_id`, `p_creado_por`, `p_lote_id`,
-`p_lote_extra_id`.
+`p_created_by`, `p_lot_id`, `p_extra_lot_id`, `p_field_id`, `p_profile_id`)
+siguen el mismo patrón: `p_trabajo_id`, `p_nombre`, `p_rol`,
+`p_codigo_invitacion`, `p_destino_id`, `p_humedad_inicial`, `p_archivado`,
+`p_descarga_id`, `p_creado_por`, `p_lote_id`, `p_lote_extra_id`, `p_campo_id`,
+`p_perfil_id`.
 
 ### Triggers
 
@@ -233,7 +259,7 @@ Los parámetros (`p_group_id`, `p_name`, `p_role`, `p_invite_code`,
 | `audit_loads_update` | `bitacora_descargas_al_actualizar` |
 | `audit_lots_update` | `bitacora_lotes_al_actualizar` |
 | `create_default_work_structure_after_group_insert` | `crear_estructura_inicial_tras_crear_trabajo` |
-| `on_auth_user_created` | `al_crear_usuario` |
+| `on_auth_user_created` | no se renombra (está en el esquema `auth`) |
 | `prevent_lot_deletion_with_active_destinations` | `impedir_eliminar_lote_con_destinos_activos` |
 | `set_profile_updated_at` | `actualizar_fecha_perfil` |
 | `validate_destination_cereal_before_update` | `validar_cereal_destino_antes_de_actualizar` |
@@ -245,8 +271,9 @@ Los parámetros (`p_group_id`, `p_name`, `p_role`, `p_invite_code`,
 
 ### Políticas RLS
 
-Los nombres están hoy en inglés (algunos con "Providers" y "Observers"). La lista
-sale de las migraciones; en la Etapa 8 se verifica contra la base real.
+Aplicados en la Etapa 8 y verificados contra el respaldo de la base real. Los
+nombres de política tienen como máximo 63 bytes (límite de Postgres), por eso
+uno quedó más corto que la propuesta original.
 
 | Tabla | Actual | Propuesto |
 |---|---|---|
@@ -264,7 +291,7 @@ sale de las migraciones; en la Etapa 8 se verifica contra la base real.
 | `fields` | Observers can create group fields | El observador crea campos |
 | `fields` | Work members can update group fields | Los integrantes editan campos |
 | `fields` | Providers can delete group fields | El carrero elimina campos |
-| `fields` | Members can view fields of lots loaded into their destinations | Los integrantes ven los campos de lotes cargados en sus destinos |
+| `fields` | Members can view fields of lots loaded into their destinations | Los integrantes ven campos de lotes cargados en sus destinos |
 | `lots` | Members can view lots in their groups | Los integrantes ven los lotes del trabajo |
 | `lots` | Providers can create lots in their groups | El carrero crea lotes |
 | `lots` | Observers can create lots in their groups | El observador crea lotes |

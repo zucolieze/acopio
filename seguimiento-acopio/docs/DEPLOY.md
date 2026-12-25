@@ -32,11 +32,13 @@ npm.cmd exec --yes supabase -- link --project-ref TU_PROJECT_REF
 ```
 
 Antes de publicar migraciones, verificá el proyecto vinculado y los cambios
-pendientes:
+pendientes. Desde la CLI 3.8, `db push` sin `--remote` apunta a la base
+**local**: para el remoto hay que pasarlo siempre (lo mismo vale para
+`npm.cmd run db:push`, que hoy no lo incluye).
 
 ```powershell
 npm.cmd exec --yes supabase -- migration list --linked
-npm.cmd exec --yes supabase -- db push --dry-run
+npm.cmd exec --yes supabase -- db push --remote --dry-run
 ```
 
 Si el Project Ref no es el esperado o el dry-run no coincide con las
@@ -44,7 +46,7 @@ migraciones del repositorio, frená y revisá el vínculo. Si es correcto, aplic
 las migraciones:
 
 ```powershell
-npm.cmd run db:push
+npm.cmd exec --yes supabase -- db push --remote
 ```
 
 `db push` actualiza el esquema remoto con las migraciones pendientes; no copia
@@ -59,6 +61,80 @@ datos. Si todavía no vinculaste este repositorio a la base correcta, no ejecute
 
 > **Regla de trabajo:** durante el refactor no se ejecuta nada contra el
 > proyecto remoto sin pedirlo antes (ver `CLAUDE.md`).
+
+## Publicar la base en español (Etapa 8)
+
+La migración `20261226100000_base_en_espaniol.sql` renombra tablas, columnas,
+funciones y políticas, y pasa los roles a `carrero` y `observador`. No borra
+datos y corre en una sola transacción: si algo falla, no se aplica nada. Al
+final controla que no cambió la cantidad de filas, que hay 33 políticas y que
+las 7 tablas siguen en Realtime.
+
+**Cuándo publicarla.** Ni bien se aplica, el frontend anterior deja de
+funcionar: pide las tablas por su nombre viejo. Le pasa al sitio de producción
+(`main`), a `localhost` con `.env.local` y a cualquier Preview de una rama sin
+la Etapa 8, porque todos usan el mismo Supabase. Por eso la migración se
+publica **junto con** el deploy de producción del frontend que la usa, es decir,
+cuando el refactor se integra en `main`, y no antes. Elegí un momento en que
+nadie esté cargando descargas.
+
+**Antes.** Desde `seguimiento-acopio/`, con Docker Desktop abierto (lo necesita
+`db dump`):
+
+1. Respaldo del remoto (la carpeta `respaldos/` está ignorada por git: tiene
+   datos reales y no se sube):
+
+   ```powershell
+   $D = "respaldos/$(Get-Date -Format yyyy-MM-dd)"
+   New-Item -ItemType Directory -Force $D
+   npm.cmd exec --yes supabase -- db dump --remote -f "$D/esquema.sql"
+   npm.cmd exec --yes supabase -- db dump --remote --data-only --use-copy -f "$D/datos.sql"
+   ```
+
+   Revisá que los dos archivos tengan contenido.
+
+2. Prueba en seco. Tiene que listar **solo** `20261226100000_base_en_espaniol.sql`.
+   Si aparece otra migración, frená.
+
+   ```powershell
+   npm.cmd exec --yes supabase -- migration list --linked
+   npm.cmd exec --yes supabase -- db push --remote --dry-run
+   ```
+
+**Publicación (los dos pasos seguidos):**
+
+3. Base:
+
+   ```powershell
+   npm.cmd exec --yes supabase -- db push --remote
+   ```
+
+   Si falla, la base queda como estaba (la transacción se deshace) y el sitio
+   viejo sigue funcionando: no hagas el paso 4 y revisá el error.
+
+4. Frontend: merge a `main` (o el push a la Production Branch) para que Vercel
+   genere el deploy de producción. Esperá a que figure **Ready**.
+
+**Después:**
+
+5. En el sitio publicado: iniciar sesión como carrero y como observador, abrir
+   un trabajo, cargar una descarga y ver que le llegue al otro en vivo, sumar
+   una descarga ajena y revisar Historial y la bitácora.
+6. Opcional, en el SQL Editor del panel de Supabase (solo lectura):
+
+   ```sql
+   select rol, count(*) from public.integrantes group by rol;
+   select count(*) from pg_policies where schemaname = 'public';  -- 33
+   select tablename from pg_publication_tables where pubname = 'supabase_realtime';
+   ```
+
+7. Quien tenga la app abierta desde antes tiene que recargarla. Si la PWA
+   sigue mostrando la versión vieja, cerrala del todo y volvé a abrirla.
+
+**Si hay que volver atrás.** No hay vuelta atrás automática. Lo más seguro es
+una migración nueva que haga los renombrados al revés, o, como último recurso,
+restaurar el respaldo del paso 1. En los dos casos, junto con el frontend
+anterior.
 
 ## Variables de entorno en Vercel
 
