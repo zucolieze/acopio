@@ -76,7 +76,7 @@ solo circulan **tipos del dominio**, definidos en el `tipos.ts` de cada feature:
 | Feature | Tipos |
 |---|---|
 | `trabajos` | `Miembro` (la persona en un trabajo, con su rol) |
-| `cargas` | `Destino`, `Descarga`, `Lote`, `Campo`, `EtapaHumedad`, `IntegranteDelTrabajo`, `RegistroBitacora`, `ActividadDelTrabajo`, `CambiosDestino`, `CambiosLote` |
+| `cargas` | `Destino`, `Descarga`, `DescargaAjena`, `Lote`, `Campo`, `EtapaHumedad`, `IntegranteDelTrabajo`, `RegistroBitacora`, `ActividadDelTrabajo`, `CambiosDestino`, `CambiosLote` |
 | `shared/types/dominio.ts` | `RolIntegrante`, `TipoDestino`, `EstadoDestino` |
 
 Cómo está armado:

@@ -12,7 +12,9 @@ import type {
   Destino,
   CambiosDestino,
   Campo,
+  DatosDescargaAjena,
   Descarga,
+  DescargaAjena,
   Lote,
   CambiosLote,
   Pestana,
@@ -90,6 +92,10 @@ type PropsPaginaTablero = {
   alRenombrarLote: (lote: Lote, nombre: string) => void
   alEliminarLote: (lote: Lote) => void
   alActualizarLote: (lote: Lote, cambios: CambiosLote) => void
+  descargasAjenas: DescargaAjena[]
+  kilosAjenosPorDestino: Map<string, number>
+  alGuardarDescargaAjena: (existente: DescargaAjena | null, datos: DatosDescargaAjena) => Promise<boolean>
+  alEliminarDescargaAjena: (descargaAjena: DescargaAjena) => void
   alRenombrarTrabajo: (nombre: string) => void
   alArchivarTrabajo: () => void
   alEliminarTrabajo: () => void
@@ -220,13 +226,15 @@ export function PaginaTablero(props: PropsPaginaTablero) {
     const registros = props.descargasPorDestino.get(destino.id) ?? []
     const bitacora = props.bitacora.filter((registro) => registro.destinoId === destino.id)
     const expandido = !props.esCarrero || props.historialExpandido === destino.id
-    const total = registros.reduce((suma, registro) => suma + registro.kilos, 0)
+    const kilosExtra = props.kilosAjenosPorDestino.get(destino.id) ?? 0
+    const total = registros.reduce((suma, registro) => suma + registro.kilos, 0) + kilosExtra
     const destinoPropio = destino.trabajoId === trabajoId
     const cerrado = destino.estado === 'cerrado'
     const cabecera = (
       <EncabezadoDestino
         destino={destino}
         registros={registros}
+        kilosExtra={kilosExtra}
         cerrado={cerrado}
         eliminado={eliminado}
       />
@@ -264,6 +272,7 @@ export function PaginaTablero(props: PropsPaginaTablero) {
                 <dd>
                   {formatearKilos(total)} kg en {registros.length}{' '}
                   {registros.length === 1 ? 'descarga' : 'descargas'}
+                  {kilosExtra > 0 ? ` (incluye ${formatearKilos(kilosExtra)} kg de descargas ajenas)` : ''}
                 </dd>
               </div>
               <div>
@@ -456,6 +465,7 @@ export function PaginaTablero(props: PropsPaginaTablero) {
                     loteDeCarga={props.loteActivoId ? etiquetaLote(props.loteActivoId) : ''}
                     cerealMezclado={cerealMezclado(destino)}
                     registros={registros}
+                    kilosExtra={props.kilosAjenosPorDestino.get(destino.id) ?? 0}
                     esCarrero={props.esCarrero}
                     ocupado={props.ocupado === destino.id}
                     kilos={props.kilosDescarga[destino.id] ?? ''}
@@ -543,6 +553,9 @@ export function PaginaTablero(props: PropsPaginaTablero) {
               puedeEditarHectareas
               ocupado={props.ocupado}
               alActualizarLote={props.alActualizarLote}
+              descargasAjenas={props.descargasAjenas}
+              alGuardarDescargaAjena={props.alGuardarDescargaAjena}
+              alEliminarDescargaAjena={props.alEliminarDescargaAjena}
               nombreCampo={nombreCampo}
               nombresDestinos={nombresDestinos}
               nombresPerfiles={props.nombresPerfiles}

@@ -34,6 +34,8 @@ type PropsTarjetaDestino = {
   alAgregarDescarga: (kilos: string) => void
   alCerrar: (humedad: string) => void
   alEliminar: () => void
+  /** Kilos de descargas ajenas que suman a este destino. */
+  kilosExtra?: number
 }
 
 export function TarjetaDestino({
@@ -53,9 +55,10 @@ export function TarjetaDestino({
   alAgregarDescarga,
   alCerrar,
   alEliminar,
+  kilosExtra = 0,
 }: PropsTarjetaDestino) {
-  const total = registros.reduce((suma, registro) => suma + registro.kilos, 0)
-  const estaVacio = registros.length === 0
+  const total = registros.reduce((suma, registro) => suma + registro.kilos, 0) + kilosExtra
+  const estaVacio = registros.length === 0 && kilosExtra === 0
   const limiteAlcanzado =
     destino.capacidadKilos !== null && total >= destino.capacidadKilos
 
@@ -74,6 +77,7 @@ export function TarjetaDestino({
       <EncabezadoDestino
         destino={destino}
         registros={registros}
+        kilosExtra={kilosExtra}
         compacto={esCarrero}
         accion={
           fijacion && (

@@ -559,6 +559,18 @@ export default function ControladorApp() {
       alCrearLote={() => void cargas.crearLote()}
       alRenombrarLote={(lote, nombre) => void cargas.editarLote(lote, nombre)}
       alActualizarLote={(lote, cambios) => void cargas.actualizarDatosLote(lote, cambios)}
+      descargasAjenas={cargas.descargasAjenas}
+      kilosAjenosPorDestino={cargas.kilosAjenosPorDestino}
+      alGuardarDescargaAjena={(existente, datos) => {
+        limpiarAvisos()
+        return cargas.guardarDescargaAjena(existente, datos)
+      }}
+      alEliminarDescargaAjena={(descargaAjena) => {
+        if (window.confirm(`¿Eliminar la descarga ajena de ${descargaAjena.kilos.toLocaleString('es-AR')} kg?`)) {
+          limpiarAvisos()
+          void cargas.eliminarDescargaAjena(descargaAjena)
+        }
+      }}
       alEliminarLote={manejarEliminarLote}
       alRenombrarTrabajo={(nombre) => {
         if (miembroElegido) void trabajos.renombrar(miembroElegido.trabajoId, nombre)

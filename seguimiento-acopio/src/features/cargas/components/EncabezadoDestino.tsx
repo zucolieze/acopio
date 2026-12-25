@@ -15,6 +15,8 @@ type PropsEncabezadoDestino = {
   compacto?: boolean
   /** Acción en la esquina superior (por ejemplo, el pin). */
   accion?: ReactNode
+  /** Kilos de descargas ajenas que suman a este destino. */
+  kilosExtra?: number
 }
 
 export function EncabezadoDestino({
@@ -24,8 +26,9 @@ export function EncabezadoDestino({
   eliminado = false,
   compacto = false,
   accion,
+  kilosExtra = 0,
 }: PropsEncabezadoDestino) {
-  const total = registros.reduce((suma, registro) => suma + registro.kilos, 0)
+  const total = registros.reduce((suma, registro) => suma + registro.kilos, 0) + kilosExtra
 
   return (
     <div className={estilos.cabecera}>

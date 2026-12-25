@@ -61,6 +61,12 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
 - La vista por lote muestra los kilos de cada lote con su cereal, la lista de
   descargas y el rendimiento (kg/ha y qq/ha) cuando hay hectáreas.
 - Cada descarga muestra campo, lote y cereal de origen.
+- **Descargas ajenas:** en la pestaña Lotes, el observador puede "Sumar
+  descargas ajenas" a un lote: los kilos que cosechó gente que todavía no usa
+  la app. El destino es opcional (activo o cerrado, del mismo cereal) y, si se
+  elige, se decide si los kilos suman también al total del destino o solo al
+  lote. Se puede anotar de quién es. Se pueden editar y eliminar. Suman al
+  lote, a su rendimiento y a los kilos del campo.
 - Las descargas, destinos, lotes y trabajos se eliminan de forma lógica; las
   eliminaciones quedan en una bitácora visible para el grupo.
 

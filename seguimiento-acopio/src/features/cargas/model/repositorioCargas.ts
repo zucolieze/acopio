@@ -5,17 +5,21 @@ import type {
   ActividadDelTrabajo,
   CambiosDestino,
   CambiosLote,
+  ValoresDescargaAjena,
 } from '../tipos'
 import {
   aCampo,
   aDescarga,
+  aDescargaAjena,
   aDestino,
   aIntegrante,
   aLote,
   aRegistroBitacora,
   deCambiosDestino,
   deCambiosLote,
+  deValoresDescargaAjena,
   type FilaCampo,
+  type FilaDescargaAjena,
   type FilaDescarga,
   type FilaDestino,
   type FilaLote,
@@ -143,6 +147,21 @@ export async function obtenerActividadDelTrabajo(
     }
   }
 
+  // Si la base todavía no tiene la tabla de descargas ajenas (migración
+  // pendiente), la app sigue funcionando sin ellas.
+  let descargasAjenas: FilaDescargaAjena[] = []
+  const resultadoAjenas = await conexion
+    .from('external_loads')
+    .select('*')
+    .eq('group_id', trabajoId)
+    .is('deleted_at', null)
+    .order('date', { ascending: false })
+  if (resultadoAjenas.error) {
+    if (!['PGRST205', '42P01'].includes(resultadoAjenas.error.code)) throw resultadoAjenas.error
+  } else {
+    descargasAjenas = resultadoAjenas.data
+  }
+
   const bitacora = resultadoBitacora.data
   const idsUsuarios = [
     ...new Set(
@@ -185,7 +204,40 @@ export async function obtenerActividadDelTrabajo(
     integrantes,
     bitacora: bitacora.map(aRegistroBitacora),
     nombresPerfiles,
+    descargasAjenas: descargasAjenas.map(aDescargaAjena),
   }
+}
+
+export async function agregarDescargaAjena(conexion: Conexion, valores: ValoresDescargaAjena) {
+  const { error } = await conexion.from('external_loads').insert(deValoresDescargaAjena(valores))
+  if (error) throw error
+}
+
+export async function actualizarDescargaAjena(
+  conexion: Conexion,
+  descargaAjenaId: string,
+  valores: ValoresDescargaAjena,
+) {
+  const { data: datos, error } = await conexion
+    .from('external_loads')
+    .update(deValoresDescargaAjena(valores))
+    .eq('id', descargaAjenaId)
+    .select('id')
+    .maybeSingle()
+  if (error) throw error
+  if (!datos) throw new Error('No se encontró la descarga ajena o no tenés permiso para editarla.')
+}
+
+export async function eliminarDescargaAjena(conexion: Conexion, descargaAjenaId: string) {
+  const { data: datos, error } = await conexion
+    .from('external_loads')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', descargaAjenaId)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
+  if (error) throw error
+  if (!datos) throw new Error('No se encontró la descarga ajena o ya fue eliminada.')
 }
 
 export async function createField(

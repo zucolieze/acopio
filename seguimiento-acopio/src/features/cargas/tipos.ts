@@ -101,6 +101,44 @@ export type CambiosLote = { cereal?: string; hectareas?: number | null }
 export type Pestana = 'activos' | 'nuevo' | 'historial' | 'lotes' | 'info'
 
 /** Todo lo que se muestra de un trabajo, ya convertido a tipos del dominio. */
+/** Kilos que cosechó gente que todavía no usa la app; los carga el observador. */
+export type DescargaAjena = {
+  id: string
+  trabajoId: string
+  loteId: string
+  destinoId: string | null
+  /** Si los kilos suman también al total del destino (si no, solo al lote). */
+  sumaAlDestino: boolean
+  /** De quién es la descarga (texto libre). */
+  duenio: string | null
+  kilos: number
+  fecha: Date
+  creadoPor: string | null
+  creadoEn: Date
+  eliminadoEn: Date | null
+}
+
+/** Lo que se guarda de una descarga ajena. */
+export type ValoresDescargaAjena = {
+  loteId: string
+  destinoId: string | null
+  sumaAlDestino: boolean
+  duenio: string | null
+  kilos: number
+  fecha: Date
+}
+
+/** Lo que se completa en el formulario de una descarga ajena. */
+export type DatosDescargaAjena = {
+  loteId: string
+  kilos: string
+  /** Fecha y hora local (valor de un campo datetime-local); vacío = ahora. */
+  fecha: string
+  destinoId: string
+  sumaAlDestino: boolean
+  duenio: string
+}
+
 export type ActividadDelTrabajo = {
   destinos: Destino[]
   descargas: Descarga[]
@@ -113,6 +151,7 @@ export type ActividadDelTrabajo = {
   integrantes: IntegranteDelTrabajo[]
   bitacora: RegistroBitacora[]
   nombresPerfiles: Record<string, string>
+  descargasAjenas: DescargaAjena[]
 }
 
 export const opcionesCereal = [
