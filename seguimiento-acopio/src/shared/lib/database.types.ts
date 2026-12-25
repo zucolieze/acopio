@@ -460,7 +460,91 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      "vista_destinos": {
+        Row: {
+          "abierto_en": string,
+          "cantidad_descargas_ajenas": number,
+          "cantidad_pesadas": number,
+          "cereal": string | null,
+          "cerrado_en": string | null,
+          "destino": string,
+          "estado": Database["public"]['Enums']["estado_destino"],
+          "humedad_cierre_porcentaje": number | null,
+          "humedad_inicial_porcentaje": number | null,
+          "humedad_promedio_porcentaje": number | null,
+          "id": string,
+          "kilos": number | null,
+          "kilos_ajenos": number,
+          "limite_kilos": number | null,
+          "patente": string | null,
+          "tipo_destino": Database["public"]['Enums']["tipo_destino"],
+          "trabajo": string | null,
+          "trabajo_id": string
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "destinos_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      "vista_pesadas": {
+        Row: {
+          "campania": string | null,
+          "campania_anio": number | null,
+          "campania_id": string | null,
+          "campo": string | null,
+          "campo_id": string | null,
+          "cargada_por": string | null,
+          "cargada_por_id": string | null,
+          "cereal": string | null,
+          "destino": string | null,
+          "destino_id": string | null,
+          "destino_trabajo": string | null,
+          "destino_trabajo_id": string | null,
+          "duenio": string | null,
+          "es_ajena": boolean | null,
+          "estado_destino": Database["public"]['Enums']["estado_destino"] | null,
+          "fecha": string | null,
+          "id": string | null,
+          "kilos": number | null,
+          "lote": string | null,
+          "lote_id": string | null,
+          "patente": string | null,
+          "suma_al_destino": boolean | null,
+          "tipo_destino": Database["public"]['Enums']["tipo_destino"] | null,
+          "trabajo": string | null,
+          "trabajo_id": string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "campos_campania_id_trabajo_id_fkey"
+            columns: ["campania_id", "trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "campanias"
+            referencedColumns: ["id", "trabajo_id"]
+          },
+          {
+            foreignKeyName: "destinos_trabajo_id_fkey"
+            columns: ["destino_trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lotes_campo_id_fkey"
+            columns: ["campo_id"]
+            isOneToOne: false
+            referencedRelation: "campos"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Functions: {
       "archivar_trabajo":
