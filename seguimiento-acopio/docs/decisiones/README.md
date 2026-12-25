@@ -18,3 +18,5 @@ decisiones tomadas para el refactor por etapas (`plan-refactor-acopio.md`).
 - [Sin cambios en el modelo de datos](sin-cambios-de-modelo.md)
 - [Sin pruebas automáticas por ahora](sin-pruebas-automaticas.md)
 - [Publicación en Play Store como PWA empaquetada](play-store-twa.md)
+- [Se mantiene el ingreso con contraseña](ingreso-con-contrasena.md)
+- [El registro sigue abierto](registro-abierto.md)
