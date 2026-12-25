@@ -93,8 +93,10 @@ nadie esté cargando descargas.
 
    Revisá que los dos archivos tengan contenido.
 
-2. Prueba en seco. Tiene que listar **solo** `20261226100000_base_en_espaniol.sql`.
-   Si aparece otra migración, frená.
+2. Prueba en seco. Tiene que listar **solo** `20261226100000_base_en_espaniol.sql`
+   y `20261227100000_vistas_de_lectura.sql` (las vistas de la Etapa 12, que
+   leen las tablas ya en español y no tocan datos). Si aparece otra migración,
+   frená.
 
    ```powershell
    npm.cmd exec --yes supabase -- migration list --linked
@@ -119,13 +121,15 @@ nadie esté cargando descargas.
 
 5. En el sitio publicado: iniciar sesión como carrero y como observador, abrir
    un trabajo, cargar una descarga y ver que le llegue al otro en vivo, sumar
-   una descarga ajena y revisar Historial y la bitácora.
+   una descarga ajena y revisar Historial y la bitácora. Abrir **Reportes**,
+   ver que cada cuenta vea solo sus trabajos y descargar el archivo para Excel.
 6. Opcional, en el SQL Editor del panel de Supabase (solo lectura):
 
    ```sql
    select rol, count(*) from public.integrantes group by rol;
    select count(*) from pg_policies where schemaname = 'public';  -- 33
    select tablename from pg_publication_tables where pubname = 'supabase_realtime';
+   select relname, reloptions from pg_class where relname like 'vista_%';  -- security_invoker=true
    ```
 
 7. Quien tenga la app abierta desde antes tiene que recargarla. Si la PWA

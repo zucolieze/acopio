@@ -40,6 +40,7 @@ type PropsPaginaTrabajos = {
   alEntrar: () => void
   alDesarchivar: (trabajoId: string) => void
   alCambiarModalidad: () => void
+  alAbrirReportes: () => void
   alCerrarSesion: () => void
 }
 
@@ -62,6 +63,7 @@ export function PaginaTrabajos({
   alEntrar,
   alDesarchivar,
   alCambiarModalidad,
+  alAbrirReportes,
   alCerrarSesion,
 }: PropsPaginaTrabajos) {
   const puedeCrearTrabajo = modalidad !== 'observador'
@@ -74,6 +76,11 @@ export function PaginaTrabajos({
       <EncabezadoSimple>
         <Marca soloIcono />
         <div className={estilos.acciones}>
+          {miembros.length > 0 && (
+            <Boton variante="silenciosa" tamano="chico" type="button" onClick={alAbrirReportes}>
+              Reportes
+            </Boton>
+          )}
           <Boton variante="silenciosa" tamano="chico" type="button" onClick={alCambiarModalidad}>
             Cambiar modalidad
           </Boton>

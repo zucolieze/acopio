@@ -21,15 +21,20 @@ antes que una plataforma genérica.
 3. **Datos de descarga:** variedad del cereal y otros datos acordados,
    manteniendo breve la carga del carrero. (El tipo de cereal ya está en el
    lote.)
-4. **Vista del observador:** filtros por campaña, campo y lote, totales por
-   destino y detalle en tiempo real, sin permisos de escritura sobre las
-   descargas.
-5. **Tabla y exportación a Excel (Etapa 12):** que los datos sean fáciles de ver
-   en una tabla en PC y de exportar a Excel (CSV) filtrado por campaña, campo y
-   lote.
+4. **Vista del observador:** filtros por campaña, campo y lote y totales por
+   destino. **Hecho en la Etapa 12** con la pantalla Reportes, que también usa
+   el carrero. Falta el detalle en tiempo real (Reportes se actualiza al abrir,
+   al volver a la app o con "Actualizar") y quitarle al observador los permisos
+   de escritura sobre las descargas.
+5. **Tabla y exportación a Excel (Etapa 12): hecho.** Pantalla Reportes con
+   tabla de pesadas y de destinos, filtros por trabajo, campaña, campo, lote,
+   destino y fechas, orden por columna, totales y descarga en CSV para Excel en
+   español. Ver [FUNCIONALIDADES.md](FUNCIONALIDADES.md).
 6. **Monitores de planta (a futuro):** poder enviar estos datos a monitores de
-   estado de una planta de silos, usando las vistas de lectura como contrato. La
-   Etapa 12 deja la base; la integración queda fuera del plan actual.
+   estado de una planta de silos, usando las vistas de lectura como contrato.
+   **La base quedó hecha en la Etapa 12:** `vista_pesadas` y `vista_destinos`
+   y la decisión [vistas-como-contrato](decisiones/vistas-como-contrato.md). La
+   integración y el usuario de solo lectura quedan fuera del plan actual.
 7. **Responsive (Etapa 4):** que la app sea cómoda en celular, tablet y PC.
 8. **Publicación en Play Store (etapas 11 y 13):** como PWA empaquetada
    (Trusted Web Activity), no como app nativa.
@@ -62,7 +67,16 @@ verifica y valida todo:
 - **Publicar la base en español (Etapa 8)** junto con la integración del
   refactor en `main`, siguiendo [DEPLOY.md](DEPLOY.md): la migración
   `20261226100000_base_en_espaniol.sql` deja sin funcionar al frontend
-  anterior.
+  anterior. Va junto con `20261227100000_vistas_de_lectura.sql` (Etapa 12).
+- **Abrir el archivo exportado en Excel** (Windows, en español) y revisar
+  acentos, decimales y fechas. En la Etapa 12 se verificó el contenido del
+  archivo, pero no se pudo abrir en Excel porque no estaba instalado.
+- **Descargar el archivo desde la app instalada** en Android y en iPhone: en
+  iPhone, las PWA instaladas a veces abren la descarga en una vista previa en
+  lugar de guardarla.
+- **Kilos con decimales en pantalla:** la app muestra los kilos redondeados
+  (12.500,5 se ve 12.501), también en Reportes; el archivo exportado conserva
+  los decimales. Decidir si se muestran.
 
 - **Avisos que tapan a otros:** el aviso "Trabajo creado…" o "Te sumaste al
   trabajo" queda guardado hasta que se toca otra cosa; cuando se oculta a los 10

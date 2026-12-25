@@ -82,6 +82,7 @@ type PropsPaginaTablero = {
   esAdminDePrueba: boolean
   alCambiarTrabajo: (trabajoId: string) => void
   alVolverAlMenu: () => void
+  alAbrirReportes: () => void
   alCerrarSesion: () => void
   alAlternarModoAdmin: () => void
   alCopiarEnlaceInvitacion: () => void
@@ -350,6 +351,9 @@ export function PaginaTablero(props: PropsPaginaTablero) {
         <div className={estilos.accionesEncabezado}>
           <Boton variante="silenciosa" tamano="chico" type="button" onClick={props.alVolverAlMenu}>
             Trabajos
+          </Boton>
+          <Boton variante="silenciosa" tamano="chico" type="button" onClick={props.alAbrirReportes}>
+            Reportes
           </Boton>
           {props.esAdminDePrueba && props.miembro.rol === 'admin' && (
             <Boton variante="silenciosa" tamano="chico" type="button" onClick={props.alAlternarModoAdmin}>

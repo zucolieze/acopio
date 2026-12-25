@@ -79,6 +79,26 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
 - Las descargas, destinos, lotes y trabajos se eliminan de forma lógica; las
   eliminaciones quedan en una bitácora visible para el grupo.
 
+## Reportes y exportación a Excel
+
+- **Reportes** se abre desde el menú de trabajos o desde el encabezado del
+  tablero (en ese caso arranca filtrado por el trabajo). Lo usan el carrero y
+  el observador, y cada uno ve solo los trabajos donde participa.
+- Pestaña **Pesadas**: todas las pesadas y descargas ajenas, con filtros por
+  trabajo, campaña, campo, lote, destino y rango de fechas. Las listas van en
+  cascada: al elegir un campo, el filtro de lote muestra solo sus lotes.
+- Pestaña **Destinos**: cada camión, silo y silobolsa con su total (incluye las
+  descargas ajenas que suman al destino), cantidad de pesadas, límite, humedades
+  inicial, de cierre y promedio, y fechas de apertura y cierre. Filtros por
+  trabajo, tipo y estado.
+- Tocando el encabezado de una columna se ordena; otro toque invierte el orden.
+  Debajo de los filtros se ven los totales de lo filtrado.
+- **Descargar para Excel** baja lo filtrado, en el orden de la tabla, como CSV
+  que Excel en español abre con doble clic: acentos, coma decimal y fechas en
+  hora de Argentina. El nombre del archivo lleva el trabajo y la fecha.
+- En celular se ve un resumen con los primeros 10 y un aviso de que la tabla
+  completa es para tablet o PC; la descarga funciona igual.
+
 ## Permisos y tiempo real
 
 - El carrero corrige kilos y fecha de las descargas y edita destinos; el

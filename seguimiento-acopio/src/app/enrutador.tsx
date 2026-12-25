@@ -3,6 +3,7 @@ import { PaginaPrivacidad, PaginaTerminos } from '@/features/legal'
 import { RaizApp } from './RaizApp'
 import { RequiereModalidad, RequiereSesion } from './rutas/Guardas'
 import { RutaIngreso, RutaInicio, RutaInvitacion, RutaModalidad } from './rutas/RutasEntrada'
+import { RutaReportes } from './rutas/RutaReportes'
 import { RutaTrabajos } from './rutas/RutaTrabajos'
 import { RutaTablero, RutaTrabajo } from './rutas/RutaTablero'
 
@@ -28,6 +29,7 @@ export const enrutador = createBrowserRouter([
               { path: 'trabajos', element: <RutaTrabajos /> },
               { path: 'trabajos/:trabajoId', element: <RutaTrabajo /> },
               { path: 'trabajos/:trabajoId/:seccion', element: <RutaTablero /> },
+              { path: 'reportes', element: <RutaReportes /> },
             ],
           },
         ],

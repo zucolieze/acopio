@@ -23,6 +23,13 @@ y reactivar destinos cerrados está permitido a cualquier integrante del trabajo
 (`20261118110000_anyone_can_restore.sql`): es **temporal** hasta que se definan
 las responsabilidades finales y habrá que volver a restringirlo.
 
+Las vistas de lectura (`vista_pesadas` y `vista_destinos`, Etapa 12) se crean
+con `security_invoker = true`, así aplican las políticas de quien consulta: sin
+esa opción, una vista corre con los permisos de su dueño y expondría los datos
+de todos los grupos. Solo las lee `authenticated`. Toda vista nueva tiene que
+seguir la misma regla (ver
+[decisiones/vistas-como-contrato.md](decisiones/vistas-como-contrato.md)).
+
 ## Cuentas de prueba
 
 ### Locales
