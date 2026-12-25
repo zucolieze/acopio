@@ -161,6 +161,7 @@ alturas compactas de siempre.
 | Nuevo destino y Lotes del campo | Panel a todo el ancho | Panel de 35rem centrado | Igual que tablet |
 | Edición de destino, trabajo y reactivación | Formulario a todo el ancho de la tarjeta | Formulario de hasta 35rem | Igual que tablet |
 | Info del trabajo | Recuadros de totales que llenan la fila | Recuadros de 14rem; el estado de conexión va a la derecha | Igual que tablet |
+| Reportes (`/reportes`) | Filtros en una columna, totales, aviso y los primeros 10 elementos | Filtros en dos columnas y la tabla completa, que se desplaza de costado si no entra | Filtros en cuatro columnas; la página mide hasta 90rem para que entre la tabla |
 
 ## Orden de los estilos
 
@@ -208,6 +209,7 @@ Las pantallas tienen URL propia con React Router 7 en modo biblioteca
 | `/trabajos` | Menú de trabajos (crear, entrar, sumarse) | sesión y modalidad |
 | `/trabajos/:trabajoId` | Redirige a la última sección usada de ese trabajo | sesión y modalidad |
 | `/trabajos/:trabajoId/:seccion` | Tablero: `activos`, `nuevo`, `historial`, `lotes` o `info` | sesión, modalidad y participar del trabajo |
+| `/reportes` | Tabla de pesadas y destinos con filtros y exportación (feature `reportes`). Con `?trabajo=<id>` arranca filtrada por ese trabajo y "Volver" lleva a él. Se llega desde el menú de trabajos y desde el encabezado del tablero. No se guarda como última pantalla | sesión y modalidad |
 | cualquier otra | Redirige a `/` | — |
 
 - `RaizApp` es la ruta raíz: usa `useAcceso`, `useTrabajos` y `useCargas` y
@@ -249,6 +251,7 @@ puede invalidar todo lo suyo de una vez:
 | `clavesAcceso.perfil(usuarioId)` | Nombre guardado de la persona |
 | `clavesTrabajos.miembros(usuarioId)` | Trabajos en los que participa, con su rol |
 | `clavesCargas.actividad(trabajoId, trabajosConFijados)` | Destinos, descargas, lotes, campos, bitácora y descargas ajenas del trabajo |
+| `clavesReportes.pesadas(usuarioId)` y `clavesReportes.destinos(usuarioId)` | Todo lo que la persona puede ver de `vista_pesadas` y `vista_destinos` |
 
 `clavesCargas.trabajo(trabajoId)` es el prefijo de todo lo de un trabajo, y
 `clavesTrabajos.todo` y `clavesCargas.todo` el de cada feature.
@@ -300,6 +303,75 @@ y TanStack Query vuelve a pedir los datos: el estado no se modifica a mano.
 - Al cerrar sesión, `RaizApp` vacía la caché (`clienteConsultas.clear()`): no
   quedan datos de la cuenta en el dispositivo.
 
+Los reportes no escuchan Realtime: se vuelven a pedir al abrir la pantalla, al
+volver a la ventana o con el botón "Actualizar". La API de Supabase devuelve
+como mucho 1000 filas por pedido, así que `repositorioReportes` pide de a
+páginas hasta traer todo.
+
+## Vistas de lectura
+
+`vista_pesadas` y `vista_destinos` (migración
+`20261227100000_vistas_de_lectura.sql`) son la interfaz estable para leer los
+datos: las usa la feature `reportes` y, a futuro, las usaría un sistema externo.
+Antes de cambiar una columna, ver
+[decisiones/vistas-como-contrato.md](decisiones/vistas-como-contrato.md).
+
+- `security_invoker = true`: se aplican las políticas RLS de quien consulta.
+- Excluyen pesadas, descargas ajenas, lotes, destinos y trabajos eliminados.
+- Solo `authenticated` puede leerlas (`select`); `anon` no.
+- Las uniones con trabajo, campaña, campo, destino y perfil son `left join`:
+  si la cuenta ve la pesada pero no ese dato, la fila aparece con el nombre
+  vacío.
+
+**`vista_pesadas`**: una fila por pesada propia o descarga ajena.
+
+| Columna | Contenido |
+|---|---|
+| `id` | Id de la pesada o de la descarga ajena (junto con `es_ajena` identifica la fila) |
+| `es_ajena`, `duenio` | Si es una descarga ajena y de quién |
+| `suma_al_destino` | Siempre `true` en las propias; en las ajenas, lo elegido al cargarla |
+| `trabajo_id`, `trabajo` | Trabajo del lote de donde salió el grano |
+| `campania_id`, `campania`, `campania_anio` | Campaña del campo |
+| `campo_id`, `campo`, `lote_id`, `lote`, `cereal` | Campo, lote y cereal del lote |
+| `destino_id`, `destino`, `tipo_destino`, `patente`, `estado_destino` | Destino; `patente` solo en camiones. Vacíos en una ajena sin destino |
+| `destino_trabajo_id`, `destino_trabajo` | Trabajo del destino (puede ser otro, por ejemplo con destinos fijados) |
+| `kilos`, `fecha` | Kilos y fecha y hora (`timestamptz`) |
+| `cargada_por_id`, `cargada_por` | Quién la cargó (nombre del perfil) |
+
+**`vista_destinos`**: una fila por destino.
+
+| Columna | Contenido |
+|---|---|
+| `id`, `destino`, `tipo_destino`, `estado`, `patente` | Destino |
+| `trabajo_id`, `trabajo`, `cereal` | Trabajo del destino y cereal |
+| `kilos` | Pesadas propias más descargas ajenas que suman al destino |
+| `kilos_ajenos` | La parte de `kilos` que viene de descargas ajenas |
+| `cantidad_pesadas`, `cantidad_descargas_ajenas` | Cantidades |
+| `limite_kilos` | Límite del camión (vacío en silos y silobolsas) |
+| `humedad_inicial_porcentaje`, `humedad_cierre_porcentaje`, `humedad_promedio_porcentaje` | Solo silos y silobolsas. El promedio usa la misma regla que la tarjeta del destino: todas las lecturas, también las de etapas anteriores si se reactivó, y queda vacío mientras falta la humedad de cierre |
+| `abierto_en`, `cerrado_en` | Fechas de apertura y de cierre |
+
+Los totales se calculan con lo que la cuenta puede ver. Si alguien ve un
+destino de otro trabajo porque tiene un lote suyo, ve los kilos de sus lotes en
+ese destino, no los de los demás.
+
+**Reglas de la pantalla de reportes:**
+
+- Una pesada aparece al filtrar por el trabajo de su lote y también por el de
+  su destino, si es otro (como en el historial del destino).
+- Los filtros van en cascada (trabajo → campaña → campo → lote → destino): al
+  cambiar uno se vacían los que dependen de él, y cada lista muestra solo lo
+  que queda. Las fechas se comparan por día en hora de Argentina.
+- Al filtrar por un destino aparecen también las descargas ajenas que van a
+  ese destino pero solo suman al lote (marcadas "solo suma al lote"); por eso el
+  total de esa vista puede ser mayor que el del destino en la pestaña Destinos.
+- La exportación (`model/exportacion.ts` y `shared/utils/csvExcel.ts`) baja lo
+  filtrado y en el orden de la tabla: CSV con BOM UTF-8, `;`, coma decimal,
+  fechas `dd/mm/aaaa hh:mm` en hora de Argentina y textos que Excel tomaría
+  como fórmula (`=`, `+`, `-`, `@`) con un apóstrofo adelante. No se agrega la
+  línea `sep=;` porque con ella Excel ignora el BOM y rompe los acentos. Nombre:
+  `acopio-<pesadas|destinos>-<trabajo o todos-los-trabajos>-<aaaa-mm-dd>.csv`.
+
 ## Idioma de los nombres
 
 Todo lo que nombramos nosotros va en español (variables, funciones, tipos,
@@ -310,13 +382,16 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 10 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 12 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
-- Hay cuatro features: `acceso`, `trabajos`, `cargas` y `legal` (páginas de
-  privacidad y términos). La administración de lotes
-  y campos vive dentro de `cargas`.
+- Hay cinco features: `acceso`, `trabajos`, `cargas`, `legal` (páginas de
+  privacidad y términos) y `reportes` (tabla y exportación). La administración
+  de lotes y campos vive dentro de `cargas`.
+- Las vistas de lectura `vista_pesadas` y `vista_destinos` existen en la base
+  local (ver "Vistas de lectura"). Igual que la base en español, se publican en
+  el remoto junto con el deploy del refactor.
 - Lo compartido está en `src/shared/` (`ui/`, `hooks/`, `lib/`, `utils/`,
   `styles/`, `types/`).
 - `src/app/` tiene `main.tsx`, `App.tsx`, el cliente de TanStack Query, el

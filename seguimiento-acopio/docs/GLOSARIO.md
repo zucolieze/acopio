@@ -47,6 +47,8 @@ Pendiente de definir en su etapa:
 | `auth` | `acceso` |
 | `groups` | `trabajos` |
 | `loads` | `cargas` |
+| — | `legal` (nueva en la Etapa 11) |
+| — | `reportes` (nueva en la Etapa 12) |
 
 ## Conceptos del dominio (tipos)
 
@@ -93,6 +95,18 @@ Pendiente de definir en su etapa:
 | `loads` | `descargas` |
 | `change_audit` | `bitacora_cambios` |
 | `external_loads` | `descargas_ajenas` |
+
+### Vistas
+
+Nacieron en español en la Etapa 12. "Pesada" es la palabra que usa la gente
+para una descarga; la vista la usa porque está pensada para leerse desde
+afuera (columnas en
+[ARQUITECTURA.md](ARQUITECTURA.md#vistas-de-lectura)).
+
+| Vista | Qué tiene |
+|---|---|
+| `vista_pesadas` | Una fila por descarga (`descargas`) o descarga ajena (`descargas_ajenas`) |
+| `vista_destinos` | Una fila por destino con sus totales |
 
 ### Columnas
 
