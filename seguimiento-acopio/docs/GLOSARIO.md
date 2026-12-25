@@ -59,6 +59,7 @@ Pendiente de definir en su etapa:
 | Destination | `Destino` | |
 | Load | `Descarga` | confirmado (también en la interfaz) |
 | ChangeAudit | `RegistroBitacora` | confirmado |
+| ExternalLoad | `DescargaAjena` | descargas de gente sin la app (Etapa 7b) |
 | Profile | `Perfil` | |
 | GroupActivity | `ActividadDelTrabajo` | |
 | HumiditySession | `EtapaHumedad` | etapa anterior de un destino reactivado |
@@ -88,6 +89,7 @@ Pendiente de definir en su etapa:
 | `destinations` | `destinos` |
 | `loads` | `descargas` |
 | `change_audit` | `bitacora_cambios` |
+| `external_loads` | `descargas_ajenas` |
 
 ### Columnas
 
@@ -152,6 +154,16 @@ Pendiente de definir en su etapa:
 | `change_audit` | `occurred_at` | `ocurrio_en` |
 | `change_audit` | `changes` | `cambios` |
 | `change_audit` | `kg_delta` | `diferencia_kilos` |
+| `external_loads` | `group_id` | `trabajo_id` |
+| `external_loads` | `lot_id` | `lote_id` |
+| `external_loads` | `destination_id` | `destino_id` |
+| `external_loads` | `counts_in_destination` | `suma_al_destino` |
+| `external_loads` | `owner_name` | `duenio` |
+| `external_loads` | `kg` | `kilos` |
+| `external_loads` | `date` | `fecha` |
+| `external_loads` | `created_by` | `creado_por` |
+| `external_loads` | `created_at` | `creado_en` |
+| `external_loads` | `deleted_at` | `eliminado_en` |
 
 `id` queda como `id` en todas las tablas. Los valores de `entity_type`
 (`trabajo`, `campo`, `lote`, `destino`, `carga`) y de `action` (`editar`,
@@ -200,6 +212,7 @@ las dudas).
 | `validate_destination_cereal` | `validar_cereal_destino` |
 | `validate_destination_details` | `validar_datos_destino` |
 | `validate_load_lot` | `validar_lote_descarga` |
+| `validate_external_load` | `validar_descarga_ajena` |
 | `validate_lot_cereal` | `validar_cereal_lote` |
 | `validate_truck_license_plate` | `validar_patente_camion` |
 
@@ -226,6 +239,7 @@ Los parámetros (`p_group_id`, `p_name`, `p_role`, `p_invite_code`,
 | `validate_destination_cereal_before_update` | `validar_cereal_destino_antes_de_actualizar` |
 | `validate_destination_details_before_write` | `validar_datos_destino_antes_de_guardar` |
 | `validate_load_lot_before_write` | `validar_lote_descarga_antes_de_guardar` |
+| `validate_external_load_before_write` | `validar_descarga_ajena_antes_de_guardar` |
 | `validate_lot_cereal_before_update` | `validar_cereal_lote_antes_de_actualizar` |
 | `validate_truck_license_plate_before_write` | `validar_patente_camion_antes_de_guardar` |
 
@@ -266,6 +280,9 @@ sale de las migraciones; en la Etapa 8 se verifica contra la base real.
 | `loads` | Providers can update loads in their groups | El carrero edita descargas |
 | `loads` | Members can view loads from their lots | Los integrantes ven las descargas de sus lotes |
 | `change_audit` | Members can view work change history | Los integrantes ven la bitácora del trabajo |
+| `external_loads` | Members can view external loads in their groups | Los integrantes ven las descargas ajenas del trabajo |
+| `external_loads` | Work members can add external loads | Los integrantes agregan descargas ajenas |
+| `external_loads` | Work members can update external loads | Los integrantes editan descargas ajenas |
 
 ## Código del frontend
 
@@ -325,6 +342,9 @@ Archivos: `authRepository.ts` → `repositorioAcceso.ts`, `groupsRepository.ts` 
 | `reopenDestination` | `reactivarDestino` |
 | `restoreDestination` | `restaurarDestino` |
 | `softDeleteLoad` | `eliminarDescarga` |
+| `addExternalLoad` | `agregarDescargaAjena` |
+| `updateExternalLoad` | `actualizarDescargaAjena` |
+| `softDeleteExternalLoad` | `eliminarDescargaAjena` |
 
 ### Componentes
 
@@ -351,6 +371,7 @@ Archivos: `authRepository.ts` → `repositorioAcceso.ts`, `groupsRepository.ts` 
 | `WorkStructureManagement` | `GestionLotesDelCampo`  |
 | `WorkSettings` | `AjustesTrabajo` |
 | `AuditList` | `ListaBitacora`  |
+| `ExternalLoadForm` | `FormularioDescargaAjena` |
 
 ### Componentes compartidos (`shared/ui`)
 
