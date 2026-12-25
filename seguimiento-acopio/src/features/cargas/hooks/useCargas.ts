@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClienteSupabase } from '@/shared/lib/supabase'
 import type { TipoDestino } from '@/shared/types/dominio'
+import { useAccionServidor } from '@/shared/hooks/useAccionServidor'
+import { useErrorVisible } from '@/shared/hooks/useErrorVisible'
 import { mensajeDeError } from '@/shared/utils/errores'
 import { ERROR_HUMEDAD, leerHumedad } from '@/shared/utils/humedad'
 import { esPatenteValida, normalizarPatente } from '@/shared/utils/patentes'
@@ -25,19 +28,34 @@ import {
   actualizarLote as actualizarLoteEnRepositorio,
   actualizarDatosLote as actualizarDatosLoteEnRepositorio,
 } from '../model/repositorioCargas'
+import { escucharActividadDelTrabajo } from '../model/tiempoReal'
 import type {
+  ActividadDelTrabajo,
   Destino,
-  Campo,
   DatosDescargaAjena,
   Descarga,
   DescargaAjena,
   Lote,
   CambiosLote,
   Pestana,
-  IntegranteDelTrabajo,
 } from '../tipos'
+import { clavesCargas } from './clavesCargas'
 
 type Conexion = ClienteSupabase
+
+const ACTIVIDAD_VACIA: ActividadDelTrabajo = {
+  destinos: [],
+  descargas: [],
+  campos: [],
+  lotes: [],
+  lotesAjenos: [],
+  camposAjenos: [],
+  campaniaId: null,
+  integrantes: [],
+  bitacora: [],
+  nombresPerfiles: {},
+  descargasAjenas: [],
+}
 
 export function useCargas(
   conexion: Conexion | null,
@@ -48,18 +66,54 @@ export function useCargas(
   /** La pestaña vive en la URL: después de algunas acciones se pide ir a otra. */
   navegarAPestana: (trabajoId: string, pestana: Pestana) => void,
 ) {
-  const [destinos, establecerDestinos] = useState<Destino[]>([])
-  const [descargas, establecerDescargas] = useState<Descarga[]>([])
-  const [campos, establecerCampos] = useState<Campo[]>([])
-  const [lotes, establecerLotes] = useState<Lote[]>([])
-  const [lotesAjenos, establecerLotesAjenos] = useState<Lote[]>([])
-  const [camposAjenos, establecerCamposAjenos] = useState<Campo[]>([])
-  const [integrantesTrabajo, establecerIntegrantesTrabajo] = useState<IntegranteDelTrabajo[]>([])
-  const [bitacora, establecerBitacora] = useState<Awaited<ReturnType<typeof obtenerActividadDelTrabajo>>['bitacora']>([])
-  const [nombresPerfiles, establecerNombresPerfiles] = useState<Record<string, string>>({})
-  const [descargasAjenas, establecerDescargasAjenas] = useState<DescargaAjena[]>([])
-  const [loteActivoId, establecerLoteActivoId] = useState('')
-  const [campoActivoId, establecerCampoActivoId] = useState('')
+  const clienteConsultas = useQueryClient()
+
+  const consulta = useQuery({
+    queryKey: clavesCargas.actividad(trabajoId, claveTrabajosConFijados),
+    queryFn:
+      conexion && trabajoId
+        ? () =>
+            obtenerActividadDelTrabajo(
+              conexion,
+              trabajoId,
+              claveTrabajosConFijados ? claveTrabajosConFijados.split(',') : [],
+            )
+        : skipToken,
+    // Si solo cambian los trabajos con destinos fijados, se sigue mostrando lo
+    // anterior mientras llega lo nuevo. Otro trabajo arranca vacío.
+    placeholderData: (anterior, consultaAnterior) =>
+      consultaAnterior?.queryKey[1] === trabajoId ? anterior : undefined,
+  })
+  const {
+    destinos,
+    descargas,
+    campos,
+    lotes,
+    lotesAjenos,
+    camposAjenos,
+    integrantes: integrantesTrabajo,
+    bitacora,
+    nombresPerfiles,
+    descargasAjenas,
+  } = consulta.data ?? ACTIVIDAD_VACIA
+
+  const { error, establecerError } = useErrorVisible(consulta.error, consulta.errorUpdatedAt)
+  const [aviso, establecerAviso] = useState('')
+  const { ejecutarAccion, ocupado } = useAccionServidor(clavesCargas.todo)
+
+  // Campo y lote elegidos. Si lo elegido ya no está (por ejemplo, se eliminó
+  // el lote), se usa el primero que quede.
+  const [campoElegidoId, establecerCampoElegidoId] = useState('')
+  const [loteElegidoId, establecerLoteElegidoId] = useState('')
+  const campoActivoId = campos.some((campo) => campo.id === campoElegidoId)
+    ? campoElegidoId
+    : (campos[0]?.id ?? '')
+  const loteActivoId = lotes.some((lote) => lote.id === loteElegidoId && lote.eliminadoEn === null)
+    ? loteElegidoId
+    : (lotes.find((lote) => lote.eliminadoEn === null && lote.campoId === campoActivoId)?.id ??
+      lotes.find((lote) => lote.eliminadoEn === null)?.id ??
+      '')
+
   const [nombreLoteNuevo, establecerNombreLoteNuevo] = useState('')
   const [cerealLoteNuevo, establecerCerealLoteNuevo] = useState('')
   const [tipoDestino, establecerTipoDestino] =
@@ -70,11 +124,37 @@ export function useCargas(
   const [humedadCierre, establecerHumedadCierre] = useState<Record<string, string>>({})
   const [kilosDescarga, establecerKilosDescarga] = useState<Record<string, string>>({})
   const [historialExpandido, establecerHistorialExpandido] = useState<string | null>(null)
-  const [ocupado, establecerOcupado] = useState('')
-  const [cargando, establecerCargando] = useState(false)
-  const [error, establecerError] = useState('')
-  const [aviso, establecerAviso] = useState('')
   const [enVivo, establecerEnVivo] = useState(false)
+
+  // Al cambiar de trabajo se olvida lo elegido y los mensajes del anterior.
+  const [trabajoAnterior, establecerTrabajoAnterior] = useState(trabajoId)
+  if (trabajoAnterior !== trabajoId) {
+    establecerTrabajoAnterior(trabajoId)
+    establecerCampoElegidoId('')
+    establecerLoteElegidoId('')
+    establecerError('')
+    establecerAviso('')
+  }
+
+  // Realtime: cualquier cambio en la actividad del trabajo invalida sus
+  // consultas, y TanStack Query las vuelve a pedir.
+  useEffect(() => {
+    if (!conexion || !trabajoId) return
+    let montado = true
+    const dejarDeEscuchar = escucharActividadDelTrabajo(
+      conexion,
+      trabajoId,
+      () => void clienteConsultas.invalidateQueries({ queryKey: clavesCargas.trabajo(trabajoId) }),
+      (conectado) => {
+        if (montado) establecerEnVivo(conectado)
+      },
+    )
+    return () => {
+      montado = false
+      establecerEnVivo(false)
+      dejarDeEscuchar()
+    }
+  }, [clienteConsultas, conexion, trabajoId])
 
   const establecerPestana = useCallback(
     (siguiente: Pestana) => {
@@ -83,142 +163,30 @@ export function useCargas(
     [trabajoId, navegarAPestana],
   )
 
-  const recargar = useCallback(async () => {
-    if (!conexion || !trabajoId) return
-    try {
-      const actividad = await obtenerActividadDelTrabajo(conexion, trabajoId, claveTrabajosConFijados ? claveTrabajosConFijados.split(',') : [])
-      establecerDestinos(actividad.destinos)
-      establecerDescargas(actividad.descargas)
-      establecerCampos(actividad.campos)
-      establecerLotes(actividad.lotes)
-      establecerLotesAjenos(actividad.lotesAjenos)
-      establecerCamposAjenos(actividad.camposAjenos)
-      establecerIntegrantesTrabajo(actividad.integrantes)
-      establecerBitacora(actividad.bitacora)
-      establecerNombresPerfiles(actividad.nombresPerfiles)
-      establecerDescargasAjenas(actividad.descargasAjenas)
-      establecerCampoActivoId((actual) =>
-        actividad.campos.some((campo) => campo.id === actual)
-          ? actual
-          : (actividad.campos[0]?.id ?? ''),
-      )
-      establecerLoteActivoId((actual) =>
-        actividad.lotes.some((lote) => lote.id === actual && lote.eliminadoEn === null)
-          ? actual
-          : (actividad.lotes.find((lote) => lote.eliminadoEn === null)?.id ?? ''),
-      )
+  /**
+   * Corre una acción de la feature: guarda con la función de `model/`, espera
+   * los datos nuevos y muestra el aviso. Devuelve null si falló (el error queda
+   * a la vista). `clave` marca qué está ocupado mientras tanto.
+   */
+  const accionar = useCallback(
+    async <T>(
+      clave: string,
+      accion: (conexionActiva: Conexion) => Promise<T>,
+      avisoAlTerminar: string,
+    ) => {
+      if (!conexion) return null
       establecerError('')
-    } catch (errorRecargar) {
-      establecerError(mensajeDeError(errorRecargar))
-      throw errorRecargar
-    }
-  }, [conexion, trabajoId, claveTrabajosConFijados])
-
-  useEffect(() => {
-    establecerDestinos([])
-    establecerDescargas([])
-    establecerCampos([])
-    establecerLotes([])
-    establecerLotesAjenos([])
-    establecerCamposAjenos([])
-    establecerIntegrantesTrabajo([])
-    establecerBitacora([])
-    establecerNombresPerfiles({})
-    establecerDescargasAjenas([])
-    establecerCampoActivoId('')
-    establecerLoteActivoId('')
-    establecerCargando(false)
-    establecerError('')
-    establecerAviso('')
-    if (!conexion || !trabajoId) return
-    let montado = true
-    establecerCargando(true)
-
-    void obtenerActividadDelTrabajo(conexion, trabajoId, claveTrabajosConFijados ? claveTrabajosConFijados.split(',') : [])
-      .then((actividad) => {
-        if (!montado) return
-        establecerDestinos(actividad.destinos)
-        establecerDescargas(actividad.descargas)
-        establecerCampos(actividad.campos)
-        establecerLotes(actividad.lotes)
-        establecerLotesAjenos(actividad.lotesAjenos)
-        establecerCamposAjenos(actividad.camposAjenos)
-        establecerIntegrantesTrabajo(actividad.integrantes)
-        establecerBitacora(actividad.bitacora)
-        establecerNombresPerfiles(actividad.nombresPerfiles)
-        establecerDescargasAjenas(actividad.descargasAjenas)
-        const primerCampo = actividad.campos[0]
-        const primerLote = actividad.lotes.find(
-          (lote) => lote.eliminadoEn === null && lote.campoId === primerCampo?.id,
-        )
-        establecerCampoActivoId(primerCampo?.id ?? '')
-        establecerLoteActivoId(primerLote?.id ?? '')
-        establecerCargando(false)
-      })
-      .catch((errorCargar: unknown) => {
-        if (montado) {
-          establecerError(mensajeDeError(errorCargar))
-          establecerCargando(false)
-        }
-      })
-
-    const canal = conexion
-      .channel(`group-activity-${trabajoId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'destinos',
-          filter: `trabajo_id=eq.${trabajoId}`,
-        },
-        () => void recargar().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'descargas' },
-        () => void recargar().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'bitacora_cambios',
-          filter: `trabajo_id=eq.${trabajoId}`,
-        },
-        () => void recargar().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'lotes' },
-        () => void recargar().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'campos' },
-        () => void recargar().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'descargas_ajenas',
-          filter: `trabajo_id=eq.${trabajoId}`,
-        },
-        () => void recargar().catch(() => undefined),
-      )
-      .subscribe((estado) => {
-        if (montado) establecerEnVivo(estado === 'SUBSCRIBED')
-      })
-
-    return () => {
-      montado = false
-      establecerEnVivo(false)
-      void conexion.removeChannel(canal)
-    }
-  }, [conexion, trabajoId, claveTrabajosConFijados, recargar])
+      try {
+        const resultado = await ejecutarAccion(clave, () => accion(conexion))
+        establecerAviso(avisoAlTerminar)
+        return { resultado }
+      } catch (errorAccion) {
+        establecerError(mensajeDeError(errorAccion))
+        return null
+      }
+    },
+    [conexion, ejecutarAccion, establecerError],
+  )
 
   const crearLote = useCallback(async () => {
     if (!conexion) return
@@ -237,34 +205,25 @@ export function useCargas(
       return
     }
 
-    establecerOcupado('lot')
-    establecerError('')
     establecerAviso('')
-    try {
-      const loteId = await crearLoteEnRepositorio(
-        conexion,
-        campoActivoId,
-        nombre,
-        cerealLoteNuevo,
-      )
-      establecerNombreLoteNuevo('')
-      establecerCerealLoteNuevo('')
-      await recargar()
-      establecerLoteActivoId(loteId)
-      establecerPestana('nuevo')
-      establecerAviso(`Lote “${nombre}” creado. Ahora abrí el primer destino.`)
-    } catch (errorCrear) {
-      establecerError(mensajeDeError(errorCrear))
-    } finally {
-      establecerOcupado('')
-    }
-  }, [campoActivoId, conexion, campos, cerealLoteNuevo, nombreLoteNuevo, recargar, establecerPestana])
+    const creado = await accionar(
+      'lot',
+      (conexionActiva) =>
+        crearLoteEnRepositorio(conexionActiva, campoActivoId, nombre, cerealLoteNuevo),
+      `Lote “${nombre}” creado. Ahora abrí el primer destino.`,
+    )
+    if (!creado) return
+    establecerNombreLoteNuevo('')
+    establecerCerealLoteNuevo('')
+    establecerLoteElegidoId(creado.resultado)
+    establecerPestana('nuevo')
+  }, [accionar, campoActivoId, conexion, campos, cerealLoteNuevo, nombreLoteNuevo, establecerError, establecerPestana])
 
   const elegirLote = useCallback(
     (loteId: string) => {
       const lote = lotes.find((elemento) => elemento.id === loteId)
-      if (lote) establecerCampoActivoId(lote.campoId)
-      establecerLoteActivoId(loteId)
+      if (lote) establecerCampoElegidoId(lote.campoId)
+      establecerLoteElegidoId(loteId)
     },
     [lotes],
   )
@@ -297,61 +256,49 @@ export function useCargas(
         return
       }
 
-      establecerOcupado('destination')
-      establecerError('')
       establecerAviso('')
-      try {
-        await crearDestinoEnRepositorio(
-          conexion,
-          trabajoId,
-          usuarioId,
-          loteActivoId,
-          tipo,
-          etiquetaDestino,
-          capacidad,
-          humedadInicial,
-        )
-        establecerNombreDestino('')
-        establecerCapacidadCamion('')
-        establecerHumedadInicial('')
-        establecerPestana('activos')
-        establecerAviso('Destino abierto. Ya podés cargar kilos.')
-        await recargar()
-      } catch (errorCrear) {
-        establecerError(mensajeDeError(errorCrear))
-      } finally {
-        establecerOcupado('')
-      }
+      const creado = await accionar(
+        'destination',
+        (conexionActiva) =>
+          crearDestinoEnRepositorio(
+            conexionActiva,
+            trabajoId,
+            usuarioId,
+            loteActivoId,
+            tipo,
+            etiquetaDestino,
+            capacidad,
+            humedadInicial,
+          ),
+        'Destino abierto. Ya podés cargar kilos.',
+      )
+      if (!creado) return
+      establecerNombreDestino('')
+      establecerCapacidadCamion('')
+      establecerHumedadInicial('')
+      establecerPestana('activos')
     },
-    [loteActivoId, conexion, trabajoId, recargar, establecerPestana, usuarioId],
+    [accionar, loteActivoId, conexion, trabajoId, establecerError, establecerPestana, usuarioId],
   )
 
   const editarLote = useCallback(
     async (lote: Lote, nombre: string) => {
-      if (!conexion) return
       const nombreRecortado = nombre.trim()
       if (!nombreRecortado) {
         establecerError('Ingresá el nombre del lote.')
         return
       }
-      establecerOcupado(lote.id)
-      establecerError('')
-      try {
-        await actualizarLoteEnRepositorio(conexion, lote.id, nombreRecortado)
-        establecerAviso('Lote actualizado. El cambio quedó registrado.')
-        await recargar()
-      } catch (errorEditar) {
-        establecerError(mensajeDeError(errorEditar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        lote.id,
+        (conexionActiva) => actualizarLoteEnRepositorio(conexionActiva, lote.id, nombreRecortado),
+        'Lote actualizado. El cambio quedó registrado.',
+      )
     },
-    [conexion, recargar],
+    [accionar, establecerError],
   )
 
   const actualizarDatosLote = useCallback(
     async (lote: Lote, cambios: CambiosLote) => {
-      if (!conexion) return
       const pendientes: CambiosLote = {}
       if (cambios.cereal && cambios.cereal !== lote.cereal) pendientes.cereal = cambios.cereal
       if (cambios.hectareas !== undefined && cambios.hectareas !== lote.hectareas) {
@@ -362,24 +309,17 @@ export function useCargas(
         pendientes.hectareas = cambios.hectareas
       }
       if (Object.keys(pendientes).length === 0) return
-      establecerOcupado(lote.id)
-      establecerError('')
-      try {
-        await actualizarDatosLoteEnRepositorio(conexion, lote.id, pendientes)
-        establecerAviso('Lote actualizado. El cambio quedó registrado.')
-        await recargar()
-      } catch (errorEditar) {
-        establecerError(mensajeDeError(errorEditar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        lote.id,
+        (conexionActiva) => actualizarDatosLoteEnRepositorio(conexionActiva, lote.id, pendientes),
+        'Lote actualizado. El cambio quedó registrado.',
+      )
     },
-    [conexion, recargar],
+    [accionar, establecerError],
   )
 
   const eliminarLote = useCallback(
     async (lote: Lote) => {
-      if (!conexion) return
       if (
         lotes.filter(
           (elemento) => elemento.campoId === lote.campoId && elemento.eliminadoEn === null,
@@ -388,44 +328,26 @@ export function useCargas(
         establecerError('El campo debe conservar al menos un lote activo.')
         return
       }
-      establecerOcupado(lote.id)
-      establecerError('')
-      try {
-        await eliminarLoteEnRepositorio(conexion, lote.id)
-        if (lote.id === loteActivoId) {
-          const reemplazo = lotes.find(
-            (elemento) => elemento.id !== lote.id && elemento.campoId === campoActivoId && elemento.eliminadoEn === null,
-          )
-          establecerLoteActivoId(reemplazo?.id ?? '')
-        }
-        establecerAviso('Lote eliminado del selector. El historial queda conservado.')
-        await recargar()
-      } catch (errorEliminar) {
-        establecerError(mensajeDeError(errorEliminar))
-      } finally {
-        establecerOcupado('')
-      }
+      // Si era el lote elegido, queda elegido el primero activo del campo.
+      await accionar(
+        lote.id,
+        (conexionActiva) => eliminarLoteEnRepositorio(conexionActiva, lote.id),
+        'Lote eliminado del selector. El historial queda conservado.',
+      )
     },
-    [campoActivoId, loteActivoId, conexion, lotes, recargar],
+    [accionar, lotes, establecerError],
   )
 
   const actualizarResponsableDescarga = useCallback(
     async (descarga: Descarga, responsableId: string | null) => {
-      if (!conexion) return
       if (descarga.creadoPor === responsableId) return
-      establecerOcupado(descarga.id)
-      establecerError('')
-      try {
-        await asignarResponsableDescarga(conexion, descarga.id, responsableId)
-        establecerAviso('Responsable actualizado. El cambio quedó registrado.')
-        await recargar()
-      } catch (errorActualizar) {
-        establecerError(mensajeDeError(errorActualizar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        descarga.id,
+        (conexionActiva) => asignarResponsableDescarga(conexionActiva, descarga.id, responsableId),
+        'Responsable actualizado. El cambio quedó registrado.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   const agregar = useCallback(
@@ -449,49 +371,36 @@ export function useCargas(
         return
       }
 
-      establecerOcupado(destinoId)
-      establecerError('')
-      try {
-        await agregarDescargaEnRepositorio(conexion, destinoId, usuarioId, kilos, loteActivoId)
-        establecerKilosDescarga((valores) => ({ ...valores, [destinoId]: '' }))
-        establecerAviso('Descarga guardada.')
-        await recargar()
-      } catch (errorAgregar) {
-        establecerError(mensajeDeError(errorAgregar))
-      } finally {
-        establecerOcupado('')
-      }
+      const guardada = await accionar(
+        destinoId,
+        (conexionActiva) =>
+          agregarDescargaEnRepositorio(conexionActiva, destinoId, usuarioId, kilos, loteActivoId),
+        'Descarga guardada.',
+      )
+      if (guardada) establecerKilosDescarga((valores) => ({ ...valores, [destinoId]: '' }))
     },
-    [loteActivoId, conexion, destinos, lotesAjenos, lotes, recargar, usuarioId],
+    [accionar, loteActivoId, conexion, destinos, lotesAjenos, lotes, establecerError, usuarioId],
   )
 
   const cerrar = useCallback(
     async (destino: Destino, humedadTexto: string) => {
-      if (!conexion) return
       const humedad =
         destino.tipo === 'camion' ? null : leerHumedad(humedadTexto)
       if (destino.tipo !== 'camion' && humedad === null) {
         establecerError(ERROR_HUMEDAD)
         return
       }
-      establecerOcupado(destino.id)
-      establecerError('')
-      try {
-        await cerrarDestinoEnRepositorio(conexion, destino.id, humedad, trabajoId)
-        establecerAviso('Destino cerrado y guardado en el historial.')
-        await recargar()
-      } catch (errorCerrar) {
-        establecerError(mensajeDeError(errorCerrar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        destino.id,
+        (conexionActiva) => cerrarDestinoEnRepositorio(conexionActiva, destino.id, humedad, trabajoId),
+        'Destino cerrado y guardado en el historial.',
+      )
     },
-    [conexion, trabajoId, recargar],
+    [accionar, trabajoId, establecerError],
   )
 
   const editarDescarga = useCallback(
     async (descarga: Descarga, kilosTexto: string, fecha: string) => {
-      if (!conexion) return
       const kilos = Number(kilosTexto.replace(',', '.'))
       const fechaLeida = new Date(fecha)
       if (!Number.isFinite(kilos) || kilos <= 0) {
@@ -502,37 +411,24 @@ export function useCargas(
         establecerError('Ingresá una fecha y hora válidas.')
         return
       }
-      establecerOcupado(descarga.id)
-      establecerError('')
-      try {
-        await actualizarDescargaEnRepositorio(conexion, descarga.id, kilos, fechaLeida)
-        establecerAviso('Descarga actualizada. El cambio quedó registrado en el historial.')
-        await recargar()
-      } catch (errorEditar) {
-        establecerError(mensajeDeError(errorEditar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        descarga.id,
+        (conexionActiva) => actualizarDescargaEnRepositorio(conexionActiva, descarga.id, kilos, fechaLeida),
+        'Descarga actualizada. El cambio quedó registrado en el historial.',
+      )
     },
-    [conexion, recargar],
+    [accionar, establecerError],
   )
 
   const eliminarDescarga = useCallback(
     async (descarga: Descarga) => {
-      if (!conexion) return
-      establecerOcupado(descarga.id)
-      establecerError('')
-      try {
-        await eliminarDescargaEnRepositorio(conexion, descarga.id)
-        establecerAviso('Descarga eliminada del historial; el movimiento quedó guardado.')
-        await recargar()
-      } catch (errorEliminar) {
-        establecerError(mensajeDeError(errorEliminar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        descarga.id,
+        (conexionActiva) => eliminarDescargaEnRepositorio(conexionActiva, descarga.id),
+        'Descarga eliminada del historial; el movimiento quedó guardado.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   const editarDestino = useCallback(
@@ -540,97 +436,60 @@ export function useCargas(
       destino: Destino,
       cambios: Parameters<typeof actualizarDestinoEnRepositorio>[2],
     ) => {
-      if (!conexion) return
-      establecerOcupado(destino.id)
-      establecerError('')
-      try {
-        await actualizarDestinoEnRepositorio(conexion, destino.id, cambios)
-        establecerAviso('Destino actualizado. Los cambios quedaron registrados.')
-        await recargar()
-      } catch (errorEditar) {
-        establecerError(mensajeDeError(errorEditar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        destino.id,
+        (conexionActiva) => actualizarDestinoEnRepositorio(conexionActiva, destino.id, cambios),
+        'Destino actualizado. Los cambios quedaron registrados.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   const eliminarDestino = useCallback(
     async (destino: Destino) => {
-      if (!conexion) return
-      establecerOcupado(destino.id)
-      establecerError('')
-      try {
-        await eliminarDestinoEnRepositorio(conexion, destino.id)
-        establecerAviso('Destino eliminado del trabajo; el movimiento quedó guardado.')
-        await recargar()
-      } catch (errorEliminar) {
-        establecerError(mensajeDeError(errorEliminar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        destino.id,
+        (conexionActiva) => eliminarDestinoEnRepositorio(conexionActiva, destino.id),
+        'Destino eliminado del trabajo; el movimiento quedó guardado.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   const establecerFijado = useCallback(
     async (destino: Destino, fijado: boolean) => {
-      if (!conexion) return
-      establecerOcupado(destino.id)
-      establecerError('')
-      try {
-        await fijarDestinoEnRepositorio(conexion, destino.id, fijado)
-        establecerAviso(
-          fijado
-            ? 'Destino fijado: ahora aparece en todos tus trabajos.'
-            : 'El destino ya no aparece en tus otros trabajos.',
-        )
-        await recargar()
-      } catch (errorFijar) {
-        establecerError(mensajeDeError(errorFijar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        destino.id,
+        (conexionActiva) => fijarDestinoEnRepositorio(conexionActiva, destino.id, fijado),
+        fijado
+          ? 'Destino fijado: ahora aparece en todos tus trabajos.'
+          : 'El destino ya no aparece en tus otros trabajos.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   const reactivarDestino = useCallback(
     async (destino: Destino, humedadInicial: number | null) => {
-      if (!conexion) return
-      establecerOcupado(destino.id)
-      establecerError('')
-      try {
-        await reactivarDestinoEnRepositorio(conexion, destino.id, humedadInicial)
-        await recargar()
-        establecerPestana('activos')
-        establecerAviso('Destino reactivado: ya aparece en Activos como un destino nuevo.')
-      } catch (errorReactivar) {
-        establecerError(mensajeDeError(errorReactivar))
-      } finally {
-        establecerOcupado('')
-      }
+      const reactivado = await accionar(
+        destino.id,
+        (conexionActiva) => reactivarDestinoEnRepositorio(conexionActiva, destino.id, humedadInicial),
+        'Destino reactivado: ya aparece en Activos como un destino nuevo.',
+      )
+      if (reactivado) establecerPestana('activos')
     },
-    [conexion, recargar, establecerPestana],
+    [accionar, establecerPestana],
   )
 
   const restaurarDestino = useCallback(
     async (destino: Destino) => {
-      if (!conexion) return
-      establecerOcupado(destino.id)
-      establecerError('')
-      try {
-        await restaurarDestinoEnRepositorio(conexion, destino.id)
-        establecerAviso('Destino restaurado.')
-        await recargar()
-      } catch (errorRestaurar) {
-        establecerError(mensajeDeError(errorRestaurar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        destino.id,
+        (conexionActiva) => restaurarDestinoEnRepositorio(conexionActiva, destino.id),
+        'Destino restaurado.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   // Guarda una descarga ajena nueva (existente = null) o corrige una existente.
@@ -655,40 +514,28 @@ export function useCargas(
         kilos,
         fecha,
       }
-      establecerOcupado(existente?.id ?? datos.loteId)
-      establecerError('')
-      try {
-        if (existente) await actualizarDescargaAjenaEnRepositorio(conexion, existente.id, valores)
-        else await agregarDescargaAjenaEnRepositorio(conexion, valores)
-        establecerAviso(existente ? 'Descarga ajena actualizada.' : 'Descarga ajena sumada al lote.')
-        await recargar()
-        return true
-      } catch (errorGuardar) {
-        establecerError(mensajeDeError(errorGuardar))
-        return false
-      } finally {
-        establecerOcupado('')
-      }
+      const guardada = await accionar(
+        existente?.id ?? datos.loteId,
+        (conexionActiva) =>
+          existente
+            ? actualizarDescargaAjenaEnRepositorio(conexionActiva, existente.id, valores)
+            : agregarDescargaAjenaEnRepositorio(conexionActiva, valores),
+        existente ? 'Descarga ajena actualizada.' : 'Descarga ajena sumada al lote.',
+      )
+      return guardada !== null
     },
-    [conexion, recargar],
+    [accionar, conexion, establecerError],
   )
 
   const eliminarDescargaAjena = useCallback(
     async (descargaAjena: DescargaAjena) => {
-      if (!conexion) return
-      establecerOcupado(descargaAjena.id)
-      establecerError('')
-      try {
-        await eliminarDescargaAjenaEnRepositorio(conexion, descargaAjena.id)
-        establecerAviso('Descarga ajena eliminada.')
-        await recargar()
-      } catch (errorEliminar) {
-        establecerError(mensajeDeError(errorEliminar))
-      } finally {
-        establecerOcupado('')
-      }
+      await accionar(
+        descargaAjena.id,
+        (conexionActiva) => eliminarDescargaAjenaEnRepositorio(conexionActiva, descargaAjena.id),
+        'Descarga ajena eliminada.',
+      )
     },
-    [conexion, recargar],
+    [accionar],
   )
 
   // Kilos de descargas ajenas que suman al total de cada destino.
@@ -782,7 +629,7 @@ export function useCargas(
     ),
     activeLots: lotes.filter((lote) => lote.eliminadoEn === null),
     loteActivoId,
-    establecerLoteActivoId,
+    establecerLoteActivoId: establecerLoteElegidoId,
     campoActivoId,
     nombreLoteNuevo,
     establecerNombreLoteNuevo,
@@ -803,7 +650,7 @@ export function useCargas(
     historialExpandido,
     establecerHistorialExpandido,
     ocupado,
-    cargando,
+    cargando: consulta.isLoading,
     error,
     establecerError,
     aviso,
