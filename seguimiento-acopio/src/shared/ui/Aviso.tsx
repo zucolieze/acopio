@@ -21,7 +21,7 @@ export function Aviso({ variante, className, children }: PropsAviso) {
 
 // Los avisos de acción completada se van solos a los 10 segundos; los errores
 // quedan a la vista hasta que la persona hace otra cosa.
-const SEGUNDOS_AVISO = 10
+export const SEGUNDOS_AVISO = 10
 
 export function Avisos({ error, aviso }: { error: string; aviso: string }) {
   const [avisoOculto, establecerAvisoOculto] = useState('')

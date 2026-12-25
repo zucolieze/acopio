@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { Marca } from '@/shared/ui/Marca'
 import { Panel } from '@/shared/ui/Panel'
+import { SEGUNDOS_AVISO } from '@/shared/ui/Aviso'
 import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
 import type { Modalidad, PantallaApp } from '@/shared/types/aplicacion'
@@ -97,6 +98,22 @@ export function RaizApp() {
     establecerAvisoTrabajos('')
     establecerAvisoCargas('')
   }, [usuarioId, establecerAvisoAcceso, establecerAvisoTrabajos, establecerAvisoCargas])
+
+  // El aviso de la app ("Trabajo creado…", "Te sumaste al trabajo") va primero
+  // en cada pantalla: si quedara guardado después de ocultarse, taparía los
+  // avisos siguientes. Se borra a los 10 segundos, cuando se oculta, o apenas
+  // llega un aviso nuevo de otra feature.
+  useEffect(() => {
+    if (!avisoApp) return
+    const temporizador = window.setTimeout(() => establecerAvisoApp(''), SEGUNDOS_AVISO * 1000)
+    return () => window.clearTimeout(temporizador)
+  }, [avisoApp])
+  const avisoDeFeatures = cargas.aviso || trabajos.aviso || acceso.aviso
+  const [avisoDeFeaturesAnterior, establecerAvisoDeFeaturesAnterior] = useState(avisoDeFeatures)
+  if (avisoDeFeatures !== avisoDeFeaturesAnterior) {
+    establecerAvisoDeFeaturesAnterior(avisoDeFeatures)
+    if (avisoDeFeatures && avisoApp) establecerAvisoApp('')
+  }
 
   // Recuerda dónde está la persona para volver ahí al reabrir la app.
   const pantalla: PantallaApp | null =
