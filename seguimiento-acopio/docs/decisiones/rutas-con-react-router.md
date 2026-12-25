@@ -2,7 +2,7 @@
 
 ## Contexto
 
-La pantalla que se muestra se decide por estado en `AppController`; no hay URL propia por pantalla, el botón "atrás" no se comporta como se espera y no se puede abrir un enlace directo.
+La pantalla que se muestra se decide por estado en `ControladorApp`; no hay URL propia por pantalla, el botón "atrás" no se comporta como se espera y no se puede abrir un enlace directo.
 
 ## Decisión
 

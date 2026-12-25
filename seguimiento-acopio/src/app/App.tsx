@@ -1,5 +1,5 @@
-import AppController from './AppController'
+import ControladorApp from './ControladorApp'
 
 export default function App() {
-  return <AppController />
+  return <ControladorApp />
 }

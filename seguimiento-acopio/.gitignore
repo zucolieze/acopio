@@ -10,3 +10,6 @@ CREDENCIALES.local.md
 # Archivos generados
 tsconfig.tsbuildinfo
 supabase/.branches/
+
+# Respaldos de la base (contienen datos reales: nunca se suben)
+respaldos/

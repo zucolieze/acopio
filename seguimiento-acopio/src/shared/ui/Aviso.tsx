@@ -24,12 +24,12 @@ export function Aviso({ variante, className, children }: PropsAviso) {
 const SEGUNDOS_AVISO = 10
 
 export function Avisos({ error, aviso }: { error: string; aviso: string }) {
-  const [avisoOculto, setAvisoOculto] = useState('')
+  const [avisoOculto, establecerAvisoOculto] = useState('')
 
   useEffect(() => {
     if (!aviso) return
-    setAvisoOculto('')
-    const temporizador = window.setTimeout(() => setAvisoOculto(aviso), SEGUNDOS_AVISO * 1000)
+    establecerAvisoOculto('')
+    const temporizador = window.setTimeout(() => establecerAvisoOculto(aviso), SEGUNDOS_AVISO * 1000)
     return () => window.clearTimeout(temporizador)
   }, [aviso])
 

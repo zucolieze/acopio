@@ -60,6 +60,7 @@ solo en cada sesión, por eso las etapas siguientes no repiten esas reglas.
 | 5. Límites entre features con ESLint | `etapa-05-limites` | Bajo |
 | 6. Tipos del dominio y mapeadores | `etapa-06-dominio` | Medio |
 | 7. Código del frontend en español | `etapa-07-codigo-es` | Medio |
+| 7b. Traer el hotfix de descargas ajenas | `RefactorEtapa7bDescargasAjenas` | Medio |
 | 8. Base de datos en español y roles | `etapa-08-base-es` | **Alto** |
 | 9. Rutas con React Router | `etapa-09-rutas` | Medio |
 | 10. Datos con TanStack Query | `etapa-10-query` | Medio |
@@ -418,6 +419,54 @@ en local, y una búsqueda de los nombres en inglés del glosario y de
 
 ---
 
+## Etapa 7b — Traer el hotfix de descargas ajenas
+
+Etapa agregada en diciembre de 2026. Creá la rama `RefactorEtapa7bDescargasAjenas`
+desde `RefactorGeneral` actualizado (con la Etapa 7 integrada).
+
+**Contexto:** mientras avanzaba el refactor, en `main` se publicó un hotfix
+(rama `HotfixDescargasAjenas`): el observador suma desde la pestaña Lotes,
+con "Sumar descargas ajenas", los kilos que cosechó gente que todavía no usa
+la app. Lote obligatorio; destino opcional (activo o cerrado, del mismo
+cereal) con la opción de sumar al total del destino o solo al lote; dueño
+opcional en texto libre; se pueden editar y eliminar. Tabla
+`external_loads` (migración `20261225100000_external_loads.sql`), **ya
+aplicada en el proyecto remoto**.
+
+**Objetivo:** que el refactor tenga exactamente esa funcionalidad, escrita con
+la estructura y las reglas nuevas.
+
+1. **No hagas merge de `main` en `RefactorGeneral`:** `main` tiene el commit
+   que revierte las etapas 0 a 3a (`6a33283`) y las desharía. Traé los
+   cambios a mano.
+2. Copiá la migración `20261225100000_external_loads.sql` **tal cual, con el
+   mismo nombre**: el remoto ya la tiene registrada. No escribas otra.
+3. Reescribí el frontend en la estructura del refactor, con nombres en
+   español según `docs/GLOSARIO.md`:
+   - Tipo del dominio `DescargaAjena` en `features/cargas/tipos.ts` y su
+     mapeador en `model/mapeadores.ts` (fila ↔ dominio, fechas como `Date`).
+   - Funciones del modelo `agregarDescargaAjena`, `actualizarDescargaAjena` y
+     `eliminarDescargaAjena` en `repositorioCargas.ts`. Si la tabla no
+     existe, la app tiene que seguir funcionando (como en el hotfix).
+   - `useCargas`: estado, suscripción de Realtime a la tabla, guardar,
+     eliminar y `kilosAjenosPorDestino`.
+   - `ResumenLotes`: "Sumar descargas ajenas" junto a "Cargar hectáreas" y
+     el formulario como componente propio `FormularioDescargaAjena`, con su
+     `.module.css`, que funcione en celular, tablet y PC.
+   - Totales: el lote y su rendimiento, los "Kilos de este campo" de Info, y
+     el destino solo cuando la descarga suma a él (encabezado, tarjeta e
+     historial con "incluye X kg de descargas ajenas").
+4. Mismo comportamiento que en `main`: comparalo con escenarios que tengan
+   descargas ajenas (sumar con destino, solo al lote, sin destino, editar y
+   eliminar) y verificá que las peticiones a la base sean las mismas.
+5. Actualizá `docs/FUNCIONALIDADES.md`, `docs/DESARROLLO.md` (lista de
+   migraciones) y `docs/GLOSARIO.md` si algo cambió.
+
+**Terminado cuando:** lint, typecheck y build pasan, la funcionalidad se
+comporta igual que en `main` y las reglas de la arquitectura se cumplen.
+
+---
+
 ## Etapa 8 — Base de datos en español y roles (riesgo alto)
 
 Etapa 8 del refactor (ver `CLAUDE.md`). Creá la rama `etapa-08-base-es` desde
@@ -442,13 +491,20 @@ políticas de la base, y reemplazar los roles `proveedor`/`cliente` por
    - Las políticas RLS y funciones que comparan con `'proveedor'` o
      `'cliente'` como texto se reemplazan (las políticas no guardan datos,
      así que se pueden borrar y crear de nuevo con nombre en español).
+   - La tabla de descargas ajenas (`external_loads`, Etapa 7b) también se
+     renombra según el glosario, con sus columnas, su función de validación,
+     su disparador y sus políticas.
    - El historial de la bitácora (`change_audit` y sus cambios en JSON) se
      deja como está: es un registro histórico. Si te parece que conviene
      traducirlo, proponelo aparte.
 3. Revisá todo lo que referencia nombres por texto y no se actualiza solo con
    el renombrado:
    - Funciones con cuerpo en SQL o PL/pgSQL (por ejemplo `record_entity_change`
-     compara `tg_table_name` con `'groups'`, `'fields'`, etc.).
+     compara `tg_table_name` con `'groups'`, `'fields'`, etc., y
+     `destination_cereal_conflict` consulta `external_loads`).
+   - Los disparadores que controlan el cereal al cambiar un lote o el lote de
+     un destino (`validate_lot_cereal`, `validate_destination_cereal`)
+     todavía no miran las descargas ajenas: sumalas al reescribirlos.
    - Funciones RPC llamadas desde el frontend.
    - Políticas RLS que llaman a funciones (`has_role_for_group`, etc.).
    - Restricciones `CHECK`, índices y valores por defecto.
@@ -606,7 +662,10 @@ pueda alimentar monitores de una planta de silos. Corresponde a los puntos de
      y si el destino está abierto o cerrado.
    - `vista_destinos`: una fila por destino con totales de kilos, cantidad de
      pesadas, límite (camiones), humedad inicial, de cierre y promedio
-     (silos y silobolsas), fechas de apertura y cierre.
+     (silos y silobolsas), fechas de apertura y cierre. Los totales incluyen
+     las descargas ajenas que suman al destino.
+   - Las descargas ajenas: en `vista_pesadas` como filas marcadas (por
+     ejemplo `es_ajena` y `duenio`) o en una vista propia; proponé cuál.
    - Nombres de columnas en español con la unidad cuando aplica
      (`kilos`, `humedad_porcentaje`).
    - Fechas como `timestamptz`.
@@ -689,9 +748,12 @@ empaquetada (Trusted Web Activity), y tener claro qué falta para ese hito.
 4. Verificación final del refactor (ver "Pendiente para la verificación final"
    en `docs/HOJA-DE-RUTA.md`):
    - Borrá `createField` y `updateField` de
-     `features/loads/model/loadsRepository.ts`: no se usan desde el frontend.
+     `features/cargas/model/repositorioCargas.ts`: no se usan desde el frontend.
    - Revisá junto conmigo el panel de Supabase para confirmar el estado de
      `docs/ACCESO.md` (registro abierto, Google y SMTP propio).
+   - Al integrar el refactor en `main`, `main` trae el hotfix de descargas
+     ajenas con la estructura vieja: en los conflictos de esos archivos
+     queda la versión del refactor (la Etapa 7b ya trajo la funcionalidad).
 
 **Terminado cuando:** lint, typecheck y build pasan, el manifest y los íconos
 pasan las verificaciones de instalación de Chrome, `assetlinks.json` se sirve

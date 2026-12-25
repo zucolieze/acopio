@@ -71,19 +71,19 @@ necesitar algo nuevo desde otra feature, se agrega al `index.ts`. El archivo
 
 `model/` es la única capa que conoce la forma de las filas de la base
 (`shared/lib/database.types.ts`). Hacia arriba (hooks, componentes, `app/`)
-solo circulan **tipos del dominio**, definidos en el `types.ts` de cada feature:
+solo circulan **tipos del dominio**, definidos en el `tipos.ts` de cada feature:
 
 | Feature | Tipos |
 |---|---|
-| `groups` | `Miembro` (la persona en un trabajo, con su rol) |
-| `loads` | `Destino`, `Descarga`, `Lote`, `Campo`, `EtapaHumedad`, `IntegranteDelTrabajo`, `RegistroBitacora`, `ActividadDelTrabajo`, `CambiosDestino`, `CambiosLote` |
+| `trabajos` | `Miembro` (la persona en un trabajo, con su rol) |
+| `cargas` | `Destino`, `Descarga`, `Lote`, `Campo`, `EtapaHumedad`, `IntegranteDelTrabajo`, `RegistroBitacora`, `ActividadDelTrabajo`, `CambiosDestino`, `CambiosLote` |
 | `shared/types/dominio.ts` | `RolIntegrante`, `TipoDestino`, `EstadoDestino` |
 
 Cómo está armado:
 
 - Los campos tienen los nombres del glosario en `camelCase` (`destino.capacidadKilos`,
   `descarga.creadoEn`) y las fechas son `Date`. Los números ya vienen convertidos.
-- `features/loads/model/mapeadores.ts` convierte fila → dominio (`aDestino`,
+- `features/cargas/model/mapeadores.ts` convierte fila → dominio (`aDestino`,
   `aDescarga`, `aLote`...) y dominio → fila (`deCambiosDestino`, `deCambiosLote`).
   En `groups`, `fetchMemberships` hace la conversión.
 - Las funciones públicas de `model/` reciben y devuelven tipos del dominio. Por
@@ -159,8 +159,27 @@ componente importa su `.module.css` **después** de los componentes que usa, par
 que sus reglas de ubicación (por ejemplo el ancho de un `Boton`) ganen sobre las
 del componente compartido. Cambiar ese orden altera cómo se ve la app.
 
-Dentro de `features/loads/components/` hay piezas que comparten varias vistas de
+Dentro de `features/cargas/components/` hay piezas que comparten varias vistas de
 cargas: `TarjetaDestino`, `ListaDestinos` y `FilaAcciones`.
+
+## Convenciones de nombres del código
+
+- Hooks: `useAcceso`, `useTrabajos`, `useCargas`. Funciones de `model/` con verbo
+  (`crearLote`, `eliminarDescarga`) en `repositorioAcceso.ts`,
+  `repositorioTrabajos.ts` y `repositorioCargas.ts`.
+- Propiedades de eventos con `al` (`alCambiarPestana`), manejadores internos con
+  `manejar` (`manejarCerrarSesion`) y estados con `establecer`
+  (`establecerAviso`). Booleanos con `es`, `tiene` y `puede` (`esCarrero`,
+  `tieneDestinosActivos`, `puedeEditar`).
+- Los archivos `.tsx` y `.module.css` llevan el nombre del componente y los tipos
+  de cada feature están en `tipos.ts`.
+- **Lo que no se traduce:** las claves de tablas, columnas y funciones SQL
+  (Etapa 8), las palabras de React y de la API del navegador (`children`,
+  `className`, `userChoice`), y los nombres de las claves que ya están guardadas
+  en el navegador de cada persona (`NavegacionGuardada` en `ControladorApp.tsx`),
+  porque cambiarlos haría perder la pantalla en la que estaban.
+- `createField` y `updateField` quedan sin renombrar: se borran en la verificación
+  final.
 
 ## Idioma de los nombres
 
@@ -172,20 +191,21 @@ de capa. Roles: `carrero` y `observador`. Ver [GLOSARIO.md](GLOSARIO.md).
 
 ## Estado actual
 
-Etapas 1 a 6 hechas: la estructura de carpetas ya es la objetivo, la base de
+Etapas 1 a 7 hechas: la estructura de carpetas ya es la objetivo, la base de
 estilos y los componentes compartidos están en `shared/`, y todas las features
 usan CSS Modules (`App.css` ya no existe). Todavía falta:
 
-- Hay tres features: `auth`, `groups` y `loads`. La administración de lotes y
-  campos vive dentro de `loads`.
+- Hay tres features: `acceso`, `trabajos` y `cargas`. La administración de lotes
+  y campos vive dentro de `cargas`.
 - Lo compartido está en `src/shared/` (`ui/`, `lib/`, `utils/`, `styles/`,
   `types/`).
-- `src/app/` tiene `main.tsx`, `App.tsx` y `AppController.tsx`, que compone las
+- `src/app/` tiene `main.tsx`, `App.tsx` y `ControladorApp.tsx`, que compone las
   features y decide qué pantalla mostrar por estado. `index.html` carga
   `/src/app/main.tsx`.
 - El alias `@/` apunta a `src/` (en `tsconfig.json` y `vite.config.ts`).
-- Los nombres están en inglés y los roles en la base y en el código son
-  `proveedor` y `cliente`.
+- La base de datos todavía usa nombres en inglés y los roles `proveedor` y
+  `cliente` (Etapa 8). En el frontend solo aparecen dentro de los mapeadores
+  de `model/` y de `shared/lib/mapeoRoles.ts`.
 - Las pantallas se eligen por estado, sin rutas con URL propia.
 - Los datos del servidor se cargan con estado manual en los hooks.
 
