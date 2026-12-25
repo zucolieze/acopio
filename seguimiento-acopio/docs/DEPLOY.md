@@ -147,6 +147,11 @@ con estos ajustes:
 - **Output Directory:** `dist`
 - **Install Command:** `npm install`
 
+`seguimiento-acopio/vercel.json` reescribe cualquier ruta a `index.html`, para
+que recargar o abrir un enlace directo (por ejemplo `/trabajos/<id>/activos`)
+no dé 404. Los archivos que existen (`/assets/...`, `sw.js`, el manifiesto) se
+sirven igual, porque Vercel los busca antes de aplicar la reescritura.
+
 En **Settings → Environment Variables** deben estar configuradas:
 
 - `VITE_SUPABASE_URL`: URL `https://TU_PROJECT_REF.supabase.co` del proyecto

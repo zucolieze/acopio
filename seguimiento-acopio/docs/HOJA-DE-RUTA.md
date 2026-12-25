@@ -63,6 +63,14 @@ verifica y valida todo:
   `20261226100000_base_en_espaniol.sql` deja sin funcionar al frontend
   anterior.
 
+- **Avisos que tapan a otros:** el aviso "Trabajo creado…" o "Te sumaste al
+  trabajo" queda guardado hasta que se toca otra cosa; cuando se oculta a los 10
+  segundos sigue tapando los avisos siguientes del tablero (por ejemplo "Lote
+  creado" o "Destino abierto"). Ya pasaba antes de la Etapa 9.
+- **Pantalla de error de las rutas:** si una pantalla falla, se ve la pantalla
+  de error por defecto de React Router (en inglés). Agregar un `errorElement`
+  en español en `app/enrutador.tsx`.
+
 ## Fuera de alcance
 
 - Mobile-first con botones grandes y formularios cortos sigue siendo la

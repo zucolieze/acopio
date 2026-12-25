@@ -10,6 +10,8 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
 - Instalación como PWA desde el enlace del sitio, con botón o instrucciones de
   iPhone. La app recuerda en qué pantalla, trabajo y pestaña estaba la persona
   al volver a abrirla, y el botón "atrás" del celular vuelve a la vista anterior.
+- Cada pantalla tiene su dirección (por ejemplo `/trabajos/<id>/historial`):
+  se puede recargar o abrir un enlace directo y se vuelve al mismo lugar.
 - La pantalla de ingreso muestra la versión (`0.MM.DD`).
 
 ## Modalidades
@@ -17,6 +19,9 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
 - Después de entrar se elige **Carrero** u **Observador**. En modalidad
   observador no se pueden crear trabajos: se entra a trabajos existentes o se
   suma con un código de invitación.
+- En el trabajo, "Copiar enlace" copia un enlace de invitación
+  (`/unirse/<código>`). Al abrirlo, la app pide ingresar y elegir la modalidad
+  si falta, y abre "Sumarme a un trabajo" con el código ya cargado.
 - El admin de prueba puede cambiar entre la vista observador y carrero sin
   cerrar sesión. La autorización también se valida en Supabase.
 
