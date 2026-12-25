@@ -571,6 +571,10 @@ export type Database = {
       {
         Args: { "p_destino_id": string }; Returns: boolean
       },
+      "eliminar_mi_cuenta":
+      {
+        Args: Record<PropertyKey, never>; Returns: undefined
+      },
       "es_admin_de_prueba":
       {
         Args: Record<PropertyKey, never>; Returns: boolean
