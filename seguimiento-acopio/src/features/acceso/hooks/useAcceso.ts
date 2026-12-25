@@ -18,6 +18,7 @@ import {
   cerrarSesion as cerrarSesionDeCuenta,
   crearCuenta as crearCuentaNueva,
   cambiarClave as cambiarClaveDeCuenta,
+  eliminarMiCuenta,
 } from '../model/repositorioAcceso'
 import type { ModoAcceso } from '../tipos'
 import { clavesAcceso } from './clavesAcceso'
@@ -279,7 +280,23 @@ export function useAcceso() {
     }
   }
 
-  const esAdminDePrueba = sesion?.user.app_metadata.debug_admin === true
+  /** Devuelve `true` si la cuenta se borró; la sesión se cierra después. */
+  async function manejarEliminarCuenta() {
+    if (!conexion || !sesion) return false
+    establecerOcupado('eliminar')
+    establecerError('')
+    try {
+      await eliminarMiCuenta(conexion)
+      return true
+    } catch (errorEliminar) {
+      establecerError(mensajeErrorAcceso(errorEliminar))
+      return false
+    } finally {
+      establecerOcupado('')
+    }
+  }
+
+  const esAdminDePrueba =sesion?.user.app_metadata.debug_admin === true
 
   return {
     conexion,
@@ -320,5 +337,6 @@ export function useAcceso() {
     manejarCambiarClave,
     manejarGuardarNombre,
     manejarCerrarSesion,
+    manejarEliminarCuenta,
   }
 }

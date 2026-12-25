@@ -175,6 +175,21 @@ export function RaizApp() {
     void acceso.manejarCerrarSesion().then(() => clienteConsultas.clear())
   }
 
+  async function eliminarCuenta() {
+    limpiarAvisos()
+    const eliminada = await acceso.manejarEliminarCuenta()
+    if (!eliminada) return
+    borrarGuardados()
+    establecerEleccion(null)
+    // Primero se sale de las rutas con sesión, así la guarda no lleva al
+    // ingreso; después se cierra la sesión, que ya no sirve, y se vacía la caché.
+    // El servidor responde 403 al cierre (el usuario ya no existe) y
+    // supabase-js borra la sesión del dispositivo igual.
+    void navegar('/eliminar-cuenta', { replace: true, state: { cuentaEliminada: true } })
+    await acceso.manejarCerrarSesion()
+    clienteConsultas.clear()
+  }
+
   if (acceso.errorConfiguracion) {
     return (
       <PaginaCentrada>
@@ -218,6 +233,7 @@ export function RaizApp() {
     establecerAvisoApp,
     limpiarAvisos,
     cerrarSesion,
+    eliminarCuenta: () => void eliminarCuenta(),
   }
 
   return (

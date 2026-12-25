@@ -25,6 +25,8 @@ export type ValorContextoApp = {
   establecerAvisoApp: (aviso: string) => void
   limpiarAvisos: () => void
   cerrarSesion: () => void
+  /** Borra la cuenta y, si se pudo, cierra la sesión y lleva a `/eliminar-cuenta`. */
+  eliminarCuenta: () => void
 }
 
 export const ContextoApp = createContext<ValorContextoApp | null>(null)

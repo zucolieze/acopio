@@ -17,6 +17,7 @@ type PropsPaginaModalidad = {
   error: string
   aviso: string
   alElegirModalidad: (modalidad: Modalidad) => void
+  alAbrirCuenta: () => void
   alCerrarSesion: () => void
 }
 
@@ -27,6 +28,7 @@ export function PaginaModalidad({
   error,
   aviso,
   alElegirModalidad,
+  alAbrirCuenta,
   alCerrarSesion,
 }: PropsPaginaModalidad) {
   const [toques, establecerToques] = useState(0)
@@ -76,6 +78,9 @@ export function PaginaModalidad({
         </div>
       </section>
       <PieDePagina alFinal>
+        <Boton variante="silenciosa" tamano="chico" type="button" onClick={alAbrirCuenta}>
+          Mi cuenta
+        </Boton>
         <Boton
           variante="silenciosa" tamano="chico"
           type="button"

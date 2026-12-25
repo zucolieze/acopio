@@ -70,7 +70,8 @@ export function RutaInvitacion() {
 
 /** `/modalidad`: elegir si se entra como observador, carrero o admin de prueba. */
 export function RutaModalidad() {
-  const { acceso, trabajos, cargas, elegirModalidad, cerrarSesion } = useContextoApp()
+  const { acceso, trabajos, cargas, elegirModalidad, limpiarAvisos, cerrarSesion } = useContextoApp()
+  const navegar = useNavigate()
   return (
     <PaginaModalidad
       nombreBienvenida={acceso.nombreBienvenida}
@@ -79,6 +80,10 @@ export function RutaModalidad() {
       error={acceso.error || trabajos.error}
       aviso={acceso.aviso || trabajos.aviso || cargas.aviso}
       alElegirModalidad={elegirModalidad}
+      alAbrirCuenta={() => {
+        limpiarAvisos()
+        void navegar('/cuenta')
+      }}
       alCerrarSesion={cerrarSesion}
     />
   )

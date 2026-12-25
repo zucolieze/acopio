@@ -1,4 +1,5 @@
 export { PaginaAcceso } from './components/PaginaAcceso'
 export { PaginaNombrePerfil, PaginaCambioClave } from './components/PaginasCuenta'
 export { PaginaModalidad } from './components/PaginaModalidad'
+export { PaginaMiCuenta } from './components/PaginaMiCuenta'
 export { useAcceso } from './hooks/useAcceso'
