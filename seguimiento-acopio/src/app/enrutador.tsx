@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter } from 'react-router'
+import { PaginaPrivacidad, PaginaTerminos } from '@/features/legal'
 import { RaizApp } from './RaizApp'
 import { RequiereModalidad, RequiereSesion } from './rutas/Guardas'
 import { RutaIngreso, RutaInicio, RutaInvitacion, RutaModalidad } from './rutas/RutasEntrada'
@@ -7,6 +8,10 @@ import { RutaTablero, RutaTrabajo } from './rutas/RutaTablero'
 
 // Mapa de URLs de la app (detalle en docs/ARQUITECTURA.md).
 export const enrutador = createBrowserRouter([
+  // Páginas públicas: se ven sin sesión y sin esperar a Supabase (las piden
+  // la pantalla de consentimiento de Google y la ficha de Play Store).
+  { path: 'privacidad', element: <PaginaPrivacidad /> },
+  { path: 'terminos', element: <PaginaTerminos /> },
   {
     element: <RaizApp />,
     children: [

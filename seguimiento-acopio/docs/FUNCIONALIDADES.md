@@ -12,7 +12,11 @@ Qué hace la app hoy, en detalle. Para el resumen, ver el
   al volver a abrirla, y el botón "atrás" del celular vuelve a la vista anterior.
 - Cada pantalla tiene su dirección (por ejemplo `/trabajos/<id>/historial`):
   se puede recargar o abrir un enlace directo y se vuelve al mismo lugar.
-- La pantalla de ingreso muestra la versión (`0.MM.DD`).
+- La pantalla de ingreso muestra la versión (`0.MM.DD`) y enlaza a la política
+  de privacidad (`/privacidad`) y a los términos de uso (`/terminos`), que se
+  ven sin sesión.
+- Los errores de ingreso se explican en español: cancelar en Google, enlace
+  vencido, correo sin confirmar, falta de conexión o Google todavía apagado.
 
 ## Modalidades
 

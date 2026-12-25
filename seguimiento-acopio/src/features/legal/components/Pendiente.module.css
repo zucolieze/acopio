@@ -1,0 +1,8 @@
+.pendiente {
+  padding: 0 var(--espacio-025);
+  border: 1px dashed var(--color-mostaza-borde);
+  border-radius: var(--radio-065);
+  background: var(--color-mostaza-fondo);
+  color: var(--color-mostaza-texto);
+  font-weight: 600;
+}

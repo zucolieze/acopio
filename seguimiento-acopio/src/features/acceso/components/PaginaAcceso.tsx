@@ -6,6 +6,7 @@ import { IndicacionInstalar } from '@/shared/ui/IndicacionInstalar'
 import { FormularioApilado } from '@/shared/ui/FormularioApilado'
 import { PaginaCentrada } from '@/shared/ui/PaginaCentrada'
 import { TextoSuave } from '@/shared/ui/TextoSuave'
+import { EnlacesLegales } from '@/features/legal'
 import { PanelAcceso } from './PanelAcceso'
 import estilos from './PaginaAcceso.module.css'
 import type { ModoAcceso } from '../tipos'
@@ -193,6 +194,7 @@ function MarcoAcceso({
       </PanelAcceso>
       <IndicacionInstalar />
       <p className={estilos.version}>Versión {__APP_VERSION__}</p>
+      <EnlacesLegales />
     </PaginaCentrada>
   )
 }

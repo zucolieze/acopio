@@ -1,0 +1,16 @@
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-050);
+  color: var(--color-texto-suave);
+  font-size: var(--texto-080);
+}
+
+.enlaces a {
+  display: inline-flex;
+  min-height: var(--alto-tactil);
+  align-items: center;
+  color: var(--color-verde-enlace);
+}
